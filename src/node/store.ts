@@ -17,11 +17,7 @@ import {
   type SchemeId,
   type SerializedChain,
 } from "../lib/pixel/index";
-import {
-  generateKemKeypair,
-  TRANSPORT_KEM,
-  type KemKeypair,
-} from "../lib/pixel/transport-kem";
+import { generateKemKeypair, TRANSPORT_KEM, type KemKeypair } from "../lib/pixel/transport-kem";
 import {
   isSealedIdentity,
   nodePassphrase,

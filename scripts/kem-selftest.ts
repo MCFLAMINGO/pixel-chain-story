@@ -92,9 +92,7 @@ async function main() {
   }
   console.log("▸ bootstrap cleartext residual documented in gaps ✓");
 
-  console.log(
-    "\n═══ PASS — lab ML-KEM transport (default sealed; plaintext escape hatch) ═══",
-  );
+  console.log("\n═══ PASS — lab ML-KEM transport (default sealed; plaintext escape hatch) ═══");
 }
 
 main().catch((e) => {

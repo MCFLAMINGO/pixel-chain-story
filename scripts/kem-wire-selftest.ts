@@ -49,7 +49,11 @@ async function waitTip(url: string, minPixels: number, ms = 45_000): Promise<num
   throw new Error(`tip timeout want ≥${minPixels} at ${url}`);
 }
 
-function runPixel(args: string[], logTag: string, envExtra: Record<string, string> = {}): Subprocess {
+function runPixel(
+  args: string[],
+  logTag: string,
+  envExtra: Record<string, string> = {},
+): Subprocess {
   const proc = spawn({
     cmd: ["bun", "src/node/cli.ts", ...args],
     cwd: ROOT,
@@ -131,7 +135,11 @@ async function main() {
   );
   const healthA = await waitHealth(`http://127.0.0.1:${RPC_A}`);
   const transportA = healthA.transport as
-    | { enabled?: boolean; kemPublicKey?: string; status?: { defaultMesh?: string; wireOptIn?: boolean } }
+    | {
+        enabled?: boolean;
+        kemPublicKey?: string;
+        status?: { defaultMesh?: string; wireOptIn?: boolean };
+      }
     | undefined;
   if (!transportA?.enabled || !transportA.kemPublicKey) {
     throw new Error("node A transport not enabled in /health (default sealed expected)");
@@ -139,7 +147,10 @@ async function main() {
   if (transportA.status?.defaultMesh !== "sealed" || !transportA.status?.wireOptIn) {
     throw new Error(`node A transport status drift: ${JSON.stringify(transportA.status)}`);
   }
-  console.log("▸ A transport ML-KEM default-sealed ✓", String(transportA.kemPublicKey).slice(0, 16) + "…");
+  console.log(
+    "▸ A transport ML-KEM default-sealed ✓",
+    String(transportA.kemPublicKey).slice(0, 16) + "…",
+  );
 
   await sh(["wallet", "from-node", "sequencer", "--datadir", A]);
   await sh(["join", "--peer", `http://127.0.0.1:${RPC_A}`, "--datadir", B]);
@@ -230,7 +241,9 @@ async function main() {
   const tipBefore = tipA;
   const seq2 = await loadWallet(A, "sequencer");
   if (!seq2) throw new Error("sequencer missing for second tx");
-  const sync2 = (await (await fetch(`http://127.0.0.1:${RPC_A}/sync`)).json()) as SerializedChain & {
+  const sync2 = (await (
+    await fetch(`http://127.0.0.1:${RPC_A}/sync`)
+  ).json()) as SerializedChain & {
     sequencers: { address: string; publicKey: string }[];
   };
   const live2 = deserializeChain({
@@ -282,7 +295,9 @@ async function main() {
   });
   // Wait for bootstrap hello from A, then inject a clear tx (should be refused).
   await Bun.sleep(500);
-  ws.send(JSON.stringify({ type: "tx", tx: { txid: "deadbeef".repeat(8), inputs: [], outputs: [] } }));
+  ws.send(
+    JSON.stringify({ type: "tx", tx: { txid: "deadbeef".repeat(8), inputs: [], outputs: [] } }),
+  );
   await Bun.sleep(500);
   ws.close();
   console.log("▸ raw plaintext tx frame sent to sealed A (expect refuse/score) ✓");
