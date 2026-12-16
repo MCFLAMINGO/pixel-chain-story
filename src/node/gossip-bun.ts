@@ -1,11 +1,13 @@
 /**
- * Bun WebSocket gossip — Gate B hardened + optional ML-KEM wire.
+ * Bun WebSocket gossip — Gate B hardened + default ML-KEM wire.
  *
  * - Reconnect with backoff to seed peers
  * - Unicast sendTo for catch-up (get_pixels → pixels)
  * - Receive/broadcast dedupe (dual-link safe)
  * - Gate F: optional signed hello via getHelloAuth
- * - PIXEL_TRANSPORT_KEM=1: sealed tx/pixel/headers after kem_session
+ * - Default sealed: tx/pixel/headers/hello after kem_session
+ * - Residual cleartext bootstrap: first hello (kem pk advertise) + kem_session
+ * - Refuse unexpected plaintext application frames when sealing is on
  */
 
 import type { SequencerId } from "../lib/pixel/index";
@@ -28,11 +30,16 @@ interface PeerSock {
   peerAddress?: string;
   peerKemPk?: string;
   aeadKey?: Uint8Array;
+  /** True after we accepted a bootstrap (plaintext) hello for KEM advertise. */
+  bootstrapHelloSeen?: boolean;
   /** Queued app messages until session ready (KEM mode only) */
   pending: PeerMessage[];
+  /** Serialize inbound handleRaw — async overlap can refuse a bootstrap hello after kem_session. */
+  readChain?: Promise<void>;
 }
 
-const PLAIN_ALWAYS = new Set(["hello", "kem_session", "ping", "pong", "get_pixels", "get_headers"]);
+/** Only kem_session is always allowed in clear when sealing is on. */
+const BOOTSTRAP_PLAIN = new Set(["kem_session"]);
 
 export function createBunGossip(opts: {
   port: number;
@@ -46,7 +53,7 @@ export function createBunGossip(opts: {
   getSequencers?: () => SequencerId[];
   /** Gate F — signature over tip claim */
   getHelloAuth?: () => { helloSig: string } | null;
-  /** Opt-in PQ transport identity — when set, seal application frames */
+  /** PQ transport identity — when set, seal application frames after kem_session */
   transportKem?: KemKeypair;
   onMessage: MessageHandler;
   /** Called when a frame is refused, so the caller can score the peer down. */
@@ -54,6 +61,8 @@ export function createBunGossip(opts: {
   seeds?: string[];
 }): GossipNet & { server: ReturnType<typeof Bun.serve>; transportKemEnabled: boolean } {
   const peers = new Map<string, PeerSock>();
+  /** Outbound dials in flight — peers.has is only true after open; without this, dual addPeer races two sockets onto one URL and sealed keys diverge. */
+  const connecting = new Set<string>();
   const seen = new Set<string>();
   const reconnectAttempt = new Map<string, number>();
   const advertiseHost = opts.advertiseHost ?? "127.0.0.1";
@@ -82,15 +91,12 @@ export function createBunGossip(opts: {
           outbound: false,
           pending: [],
         });
+        // Bootstrap hello — may carry tip in clear (documented residual).
         ws.send(JSON.stringify(helloMsg()));
       },
       message(ws, message) {
         const data = ws.data as { url: string };
-        try {
-          void handleRaw(data.url, String(message));
-        } catch (err) {
-          console.error("gossip parse error", err);
-        }
+        enqueueRaw(data.url, String(message));
       },
       close(ws) {
         const data = ws.data as { url: string };
@@ -130,7 +136,16 @@ export function createBunGossip(opts: {
   }
 
   function sendApp(peer: PeerSock, msg: PeerMessage) {
-    if (!kemOn || PLAIN_ALWAYS.has(msg.type)) {
+    if (!kemOn) {
+      rawSend(peer, msg);
+      return;
+    }
+    // Residual bootstrap: first hello (kem pk advertise) before session.
+    if (msg.type === "hello" && !peer.aeadKey) {
+      rawSend(peer, msg);
+      return;
+    }
+    if (BOOTSTRAP_PLAIN.has(msg.type)) {
       rawSend(peer, msg);
       return;
     }
@@ -153,6 +168,17 @@ export function createBunGossip(opts: {
     for (const m of q) sendApp(peer, m);
   }
 
+  /** After kem_session: tip + helloSig + sequencers under AEAD. */
+  function sendSealedHello(peer: PeerSock) {
+    if (!peer.aeadKey) return;
+    sendApp(peer, helloMsg());
+  }
+
+  function onSessionReady(peer: PeerSock) {
+    flushPending(peer);
+    sendSealedHello(peer);
+  }
+
   function maybeInitiateSession(peer: PeerSock) {
     if (!kem || !peer.peerKemPk || peer.aeadKey) return;
     // Deterministic initiator: lower address starts (avoids dual sessions).
@@ -165,7 +191,28 @@ export function createBunGossip(opts: {
       fromAddress: opts.address,
       kemScheme: TRANSPORT_KEM,
     });
-    flushPending(peer);
+    onSessionReady(peer);
+  }
+
+  function refusePlaintext(peerUrl: string, reason: string) {
+    opts.onMalformed?.(peerUrl, reason);
+    console.warn(`[pixel-ledger] refused plaintext gossip from ${peerUrl}: ${reason}`);
+  }
+
+  function enqueueRaw(peerUrl: string, raw: string) {
+    const peer = peers.get(peerUrl);
+    const run = async () => {
+      try {
+        await handleRaw(peerUrl, raw);
+      } catch (err) {
+        console.error("gossip parse error", err);
+      }
+    };
+    if (!peer) {
+      void run();
+      return;
+    }
+    peer.readChain = (peer.readChain ?? Promise.resolve()).then(run, run);
   }
 
   async function handleRaw(peerUrl: string, raw: string) {
@@ -188,12 +235,17 @@ export function createBunGossip(opts: {
     const wire = framed.value as PeerMessage;
 
     if (wire.type === "sealed") {
+      if (!kemOn) {
+        refusePlaintext(peerUrl, "sealed frame while local transport is plaintext");
+        return;
+      }
       if (!peer.aeadKey) return;
       let opened: unknown;
       try {
         opened = JSON.parse(openFrameText(peer.aeadKey, wire.nonce, wire.ciphertext));
       } catch {
         console.error("gossip sealed open failed", peerUrl);
+        opts.onMalformed?.(peerUrl, "sealed open failed");
         return;
       }
       // A sealed frame is authenticated, not trusted: the peer that sealed it is
@@ -207,27 +259,56 @@ export function createBunGossip(opts: {
         return;
       }
       const inner = innerParsed.value as PeerMessage;
+      if (inner.type === "hello") {
+        peer.peerAddress = inner.address;
+        if (inner.kemPublicKey) peer.peerKemPk = inner.kemPublicKey;
+      }
       if (!shouldHandle(inner)) return;
       await opts.onMessage(inner, peerUrl);
       return;
     }
 
     if (wire.type === "kem_session") {
-      if (!kem) return;
+      if (!kem) {
+        refusePlaintext(peerUrl, "kem_session while local transport is plaintext");
+        return;
+      }
       if (peer.aeadKey) return;
       try {
         peer.aeadKey = establishSessionAsResponder(wire.kemCt, kem.secretKey);
-        flushPending(peer);
+        onSessionReady(peer);
       } catch (err) {
         console.error("kem_session failed", err);
+        opts.onMalformed?.(peerUrl, "kem_session failed");
       }
+      return;
+    }
+
+    // Sealed-only: refuse unexpected cleartext once a session exists.
+    // Late/reordered bootstrap hello is ignored (not scored) — app frames still refuse.
+    if (kemOn && peer.aeadKey && !BOOTSTRAP_PLAIN.has(wire.type)) {
+      if (wire.type === "hello") return;
+      refusePlaintext(peerUrl, `plaintext ${wire.type} after kem_session`);
+      return;
+    }
+
+    // Sealed-only: before session, only bootstrap hello (+ kem_session above) in clear.
+    if (kemOn && !peer.aeadKey && wire.type !== "hello") {
+      refusePlaintext(peerUrl, `plaintext ${wire.type} before kem_session`);
       return;
     }
 
     if (wire.type === "hello") {
       peer.peerAddress = wire.address;
-      if (wire.kemPublicKey) peer.peerKemPk = wire.kemPublicKey;
-      maybeInitiateSession(peer);
+      if (wire.kemPublicKey) {
+        peer.peerKemPk = wire.kemPublicKey;
+        peer.bootstrapHelloSeen = true;
+        maybeInitiateSession(peer);
+      } else if (kemOn) {
+        // Peer cannot complete sealed mesh — score and still surface hello for lab
+        // visibility, but they will not get app frames through.
+        refusePlaintext(peerUrl, "hello missing kemPublicKey (sealed-only peer)");
+      }
     }
 
     if (!shouldHandle(wire)) return;
@@ -242,23 +323,28 @@ export function createBunGossip(opts: {
   }
 
   function connect(url: string) {
-    if (peers.has(url)) return;
+    if (peers.has(url) || connecting.has(url)) return;
+    connecting.add(url);
     try {
       const ws = new WebSocket(url);
       ws.addEventListener("open", () => {
+        connecting.delete(url);
         reconnectAttempt.set(url, 0);
         peers.set(url, { url, ws, outbound: true, pending: [] });
+        // Bootstrap hello — residual cleartext kem pk advertise.
         ws.send(JSON.stringify(helloMsg()));
         console.log(`[pixel-ledger] gossip connected ${url}`);
       });
       ws.addEventListener("message", (ev) => {
-        void handleRaw(url, String(ev.data));
+        enqueueRaw(url, String(ev.data));
       });
       ws.addEventListener("close", () => {
+        connecting.delete(url);
         peers.delete(url);
         scheduleReconnect(url);
       });
       ws.addEventListener("error", () => {
+        connecting.delete(url);
         try {
           ws.close();
         } catch {
@@ -266,6 +352,7 @@ export function createBunGossip(opts: {
         }
       });
     } catch (err) {
+      connecting.delete(url);
       console.error("peer connect failed", url, err);
       scheduleReconnect(url);
     }
@@ -320,7 +407,8 @@ export function createBunGossip(opts: {
     announce() {
       const msg = helloMsg();
       for (const peer of peers.values()) {
-        rawSend(peer, msg);
+        // After session → sealed hello; before → bootstrap cleartext.
+        sendApp(peer, msg);
       }
     },
     broadcast(msg: PeerMessage) {

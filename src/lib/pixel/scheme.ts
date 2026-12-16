@@ -183,7 +183,7 @@ export function quantumStatus(): {
     gaps: [
       "Full on-chain Dilithium verify deferred (gas); lab uses off-chain ML-DSA + ULAOffchainMldsaGate commit — see docs/ULA-MLDSA.md",
       "External audit pending — docs/AUDIT.md status PREPARING (Gate I)",
-      "Gossip default plaintext; opt-in sealed gossip via PIXEL_TRANSPORT_KEM=1 (lab, not TLS)",
+      "Default sealed gossip (ML-KEM-768); plaintext escape PIXEL_TRANSPORT_PLAINTEXT=1 / PIXEL_TRANSPORT_KEM=0 (lab, not TLS)",
     ],
   };
 }

@@ -275,7 +275,7 @@ provenance that outlives the venue — see [`RWA-CONTINUITY.md`](./RWA-CONTINUIT
 3. Commission external Gate I review from [`AUDIT.md`](./AUDIT.md) scope; publish report link
 4. Decide the emission question — the ceiling is 10,300,000,000 and flat emission reaches it exactly, but PoLS still has no expensive work to subsidise, so whether a per-pixel reward belongs here at all is open ([`EMISSION.md`](./EMISSION.md))
 5. Public testnet ULA links (Sepolia) + deepen on-chain ML-DSA beyond commit gate when gas path exists
-6. [x] Opt-in ML-KEM sealed gossip (`PIXEL_TRANSPORT_KEM=1`, `test:kem-wire`) — default still plaintext
+6. [x] Default sealed ML-KEM gossip (`test:kem-wire`; plaintext escape `PIXEL_TRANSPORT_PLAINTEXT=1` / `PIXEL_TRANSPORT_KEM=0`) — bootstrap cleartext documented; live multi-host proof still thin
 7. [x] Continuity merchant handshake (one-button join) + map fee / till-on-origin-dark bookkeeping — agentic booth runners still held
 8. [x] Lab chaos drill + till ledger accrual (`test:chaos-drill`) — not Gate J public evidence
 9. [x] **FieldWitness invent** — sphere combination lock: peer indices, distance, opacity ∈ {opaque, translucent, lit}; tip PoLS binds `fieldDigest`; `acceptBlock` recomputes and rejects mismatch (`bun run test:field`, SPEC § FieldWitness). **PATH note: invent gate evidence — not a rename of `prevHash`.** Verification, continuity of the scene, custody of the tip.

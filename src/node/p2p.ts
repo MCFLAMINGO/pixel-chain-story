@@ -19,7 +19,7 @@ export type PeerMessage =
       sequencers?: SequencerId[];
       /** Gate F — signature over helloCanonical(...) */
       helloSig?: string;
-      /** Opt-in PQ transport — peer's ML-KEM-768 public key (PIXEL_TRANSPORT_KEM=1) */
+      /** PQ transport — peer's ML-KEM-768 public key (default sealed gossip) */
       kemPublicKey?: string;
       kemScheme?: "PIX-ML-KEM-768";
     }

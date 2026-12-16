@@ -4,6 +4,8 @@ Prove two hosts share one tip: join via `/sync`, gossip live transfers both ways
 
 **Evidence:** `bun run test:net` (spawns two real node processes).
 
+Gossip is **sealed by default** (ML-KEM) — see [`sealed-gossip.md`](./sealed-gossip.md). Plaintext escape: `PIXEL_TRANSPORT_PLAINTEXT=1`.
+
 **Friends inviting humans:** use the crowned public tip — [`friend-invite.md`](./friend-invite.md).  
 Do **not** teach `pixel init`.
 

@@ -12,6 +12,8 @@ import {
   openSealedText,
   sealFrame,
   sealTo,
+  TRANSPORT_KEM_ENV,
+  TRANSPORT_PLAINTEXT_ENV,
   transportKemEnabled,
   transportStatus,
 } from "../src/lib/pixel/transport-kem";
@@ -21,12 +23,36 @@ async function main() {
 
   const st = transportStatus();
   console.log("▸", st.claim);
-  if (st.defaultMesh !== "plaintext") throw new Error("default mesh claim drift");
-  if (st.optInEnv !== "PIXEL_TRANSPORT_KEM") throw new Error("opt-in env drift");
-  if (transportKemEnabled() && process.env.PIXEL_TRANSPORT_KEM !== "1") {
-    throw new Error("transportKemEnabled mismatch");
+  if (st.defaultMesh !== "sealed") throw new Error("default mesh claim drift");
+  if (st.optInEnv !== TRANSPORT_KEM_ENV) throw new Error("opt-in env drift");
+  if (st.plaintextEscapeEnv !== TRANSPORT_PLAINTEXT_ENV) {
+    throw new Error("plaintext escape env drift");
   }
-  console.log("▸ defaultMesh plaintext · opt-in env PIXEL_TRANSPORT_KEM ✓");
+
+  const prevKem = process.env.PIXEL_TRANSPORT_KEM;
+  const prevPlain = process.env.PIXEL_TRANSPORT_PLAINTEXT;
+  try {
+    delete process.env.PIXEL_TRANSPORT_KEM;
+    delete process.env.PIXEL_TRANSPORT_PLAINTEXT;
+    if (!transportKemEnabled()) throw new Error("default must enable sealing");
+
+    process.env.PIXEL_TRANSPORT_KEM = "0";
+    if (transportKemEnabled()) throw new Error("PIXEL_TRANSPORT_KEM=0 must disable");
+
+    delete process.env.PIXEL_TRANSPORT_KEM;
+    process.env.PIXEL_TRANSPORT_PLAINTEXT = "1";
+    if (transportKemEnabled()) throw new Error("PIXEL_TRANSPORT_PLAINTEXT=1 must disable");
+
+    delete process.env.PIXEL_TRANSPORT_PLAINTEXT;
+    process.env.PIXEL_TRANSPORT_KEM = "1";
+    if (!transportKemEnabled()) throw new Error("PIXEL_TRANSPORT_KEM=1 must enable");
+  } finally {
+    if (prevKem === undefined) delete process.env.PIXEL_TRANSPORT_KEM;
+    else process.env.PIXEL_TRANSPORT_KEM = prevKem;
+    if (prevPlain === undefined) delete process.env.PIXEL_TRANSPORT_PLAINTEXT;
+    else process.env.PIXEL_TRANSPORT_PLAINTEXT = prevPlain;
+  }
+  console.log("▸ defaultMesh sealed · escape PIXEL_TRANSPORT_PLAINTEXT / PIXEL_TRANSPORT_KEM=0 ✓");
 
   const bob = generateKemKeypair();
   const enc = encapsulate(bob.publicKey);
@@ -61,8 +87,13 @@ async function main() {
   if (JSON.parse(opened).n !== 1) throw new Error("frame round-trip");
   console.log("▸ session establish + sealed frame ✓");
 
+  if (!st.gaps.some((g) => /Bootstrap cleartext/i.test(g))) {
+    throw new Error("transportStatus must document bootstrap cleartext residual");
+  }
+  console.log("▸ bootstrap cleartext residual documented in gaps ✓");
+
   console.log(
-    "\n═══ PASS — lab ML-KEM transport (mesh plaintext unless PIXEL_TRANSPORT_KEM=1) ═══",
+    "\n═══ PASS — lab ML-KEM transport (default sealed; plaintext escape hatch) ═══",
   );
 }
 

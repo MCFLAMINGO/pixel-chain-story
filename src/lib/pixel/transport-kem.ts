@@ -2,8 +2,13 @@
  * Lab PQ transport — ML-KEM-768 + XChaCha20-Poly1305.
  *
  * Ledger signatures protect spends. This module protects *channels*
- * (harvest-now-decrypt-later). Default gossip/RPC stay plaintext until
- * PIXEL_TRANSPORT_KEM=1. See docs/QUANTUM.md.
+ * (harvest-now-decrypt-later). **Default:** sealed gossip sessions.
+ * Escape hatch for debug labs: `PIXEL_TRANSPORT_PLAINTEXT=1` or
+ * `PIXEL_TRANSPORT_KEM=0`. See docs/QUANTUM.md.
+ *
+ * Residual cleartext when sealed: `kem_session` + the first hello that
+ * advertises `kemPublicKey` (bootstrap only). Application frames and
+ * post-session hellos travel under AEAD.
  */
 
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
@@ -13,7 +18,10 @@ import { bytesToHex, hexToBytes, randomBytes, type Hex } from "./crypto";
 
 export const TRANSPORT_KEM = "PIX-ML-KEM-768" as const;
 export const TRANSPORT_AEAD = "XChaCha20-Poly1305" as const;
+/** Legacy opt-in / explicit on (`1`) or plaintext escape (`0`). */
 export const TRANSPORT_KEM_ENV = "PIXEL_TRANSPORT_KEM" as const;
+/** Debug-lab plaintext escape — forces unsealed gossip when set to `"1"`. */
+export const TRANSPORT_PLAINTEXT_ENV = "PIXEL_TRANSPORT_PLAINTEXT" as const;
 
 export interface KemKeypair {
   scheme: typeof TRANSPORT_KEM;
@@ -40,9 +48,15 @@ export interface SealedFrame {
   ciphertext: Hex;
 }
 
-/** Opt-in wire encryption. Unset / anything but "1" → plaintext mesh. */
+/**
+ * Sealed gossip is **default on**.
+ * Plaintext only when `PIXEL_TRANSPORT_PLAINTEXT=1` or `PIXEL_TRANSPORT_KEM=0`.
+ */
 export function transportKemEnabled(): boolean {
-  return typeof process !== "undefined" && process.env?.[TRANSPORT_KEM_ENV] === "1";
+  if (typeof process === "undefined" || !process.env) return true;
+  if (process.env[TRANSPORT_PLAINTEXT_ENV] === "1") return false;
+  if (process.env[TRANSPORT_KEM_ENV] === "0") return false;
+  return true;
 }
 
 export function generateKemKeypair(seed?: Uint8Array): KemKeypair {
@@ -136,8 +150,13 @@ export function transportStatus(): {
   shipped: boolean;
   kem: string;
   aead: string;
-  defaultMesh: "plaintext";
+  /** Product default for gossip mesh sealing. */
+  defaultMesh: "sealed" | "plaintext";
+  /** Env that forces sealed when `"1"` / plaintext when `"0"`. */
   optInEnv: typeof TRANSPORT_KEM_ENV;
+  /** Env that forces plaintext when `"1"`. */
+  plaintextEscapeEnv: typeof TRANSPORT_PLAINTEXT_ENV;
+  /** True when this process seals gossip (default unless escape hatch). */
   wireOptIn: boolean;
   claim: string;
   gaps: string[];
@@ -147,17 +166,20 @@ export function transportStatus(): {
     shipped: true,
     kem: TRANSPORT_KEM,
     aead: TRANSPORT_AEAD,
-    defaultMesh: "plaintext",
+    defaultMesh: "sealed",
     optInEnv: TRANSPORT_KEM_ENV,
+    plaintextEscapeEnv: TRANSPORT_PLAINTEXT_ENV,
     wireOptIn,
     claim: wireOptIn
-      ? "Opt-in lab ML-KEM-768 gossip sessions active (PIXEL_TRANSPORT_KEM=1); not a TLS/wss replacement."
-      : "Lab ML-KEM-768 + XChaCha20-Poly1305 available; gossip/RPC default plaintext. Set PIXEL_TRANSPORT_KEM=1 for sealed gossip.",
+      ? "Default sealed lab ML-KEM-768 gossip (AEAD after kem_session); not a TLS/wss replacement. Bootstrap cleartext: kem_session + first kem pk advertise."
+      : "Lab ML-KEM-768 available; this process uses plaintext escape (PIXEL_TRANSPORT_PLAINTEXT=1 or PIXEL_TRANSPORT_KEM=0). Product default is sealed gossip — not a TLS/wss replacement.",
     gaps: [
+      "Bootstrap cleartext remains: kem_session + first hello kemPublicKey advertise (tip may appear in that bootstrap hello)",
       wireOptIn
-        ? "Opt-in wire active — still lab; no production TLS/wss claim"
-        : "Default mesh plaintext — enable PIXEL_TRANSPORT_KEM=1 for sealed gossip",
+        ? "Default sealed wire active — still lab; no production TLS/wss / quantum-proof mesh claim"
+        : "Plaintext escape active on this process — peers that seal-by-default will refuse clear app frames",
       "No production TLS/wss replacement claim",
+      "Published live multi-host sealed-mesh proof still thin",
     ],
   };
 }

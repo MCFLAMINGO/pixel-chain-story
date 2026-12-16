@@ -236,8 +236,12 @@ async function main() {
   console.log("▸ ULAOffchainMldsaGate honest (not full on-chain Dilithium) ✓");
 
   const t = transportStatus();
-  if (t.defaultMesh !== "plaintext") throw new Error("transport overclaims default mesh");
-  console.log("▸ ML-KEM lab shipped; default mesh plaintext ✓");
+  if (t.defaultMesh !== "sealed") throw new Error("transport defaultMesh must be sealed");
+  if (!t.gaps.some((g) => /Bootstrap cleartext/i.test(g))) {
+    throw new Error("transport gaps must document bootstrap cleartext residual");
+  }
+  if (!/not a TLS/i.test(t.claim)) throw new Error("transport claim must deny TLS replacement");
+  console.log("▸ ML-KEM lab shipped; default mesh sealed (bootstrap cleartext documented) ✓");
 
   // Touch acceptBlock export surface
   const { acceptBlock, createGenesis } = await import("../src/lib/pixel/chain");
