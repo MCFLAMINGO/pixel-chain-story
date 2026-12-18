@@ -47,7 +47,7 @@ therefore where it is most worth looking again. Each has a permanent regression 
 
 - Full BFT / ≥7 operator live set (Gate G)
 - Public testnet bridge links (Gate E remainder)
-- Gossip/RPC default plaintext (ML-KEM is lab-optional; see `transport-kem.ts`)
+- Live multi-host sealed-mesh operational proof (default sealed gossip is in-repo CI; transport session crypto still out of this package scope — see `transport-kem.ts` / QUANTUM.md)
 - Continuity merchant UX / DNS automation
 - ZK / full on-chain Dilithium verify (gas-impractical; see [`ULA-MLDSA.md`](./ULA-MLDSA.md))
 

@@ -54,7 +54,7 @@ Highest leverage right now (open work):
 4. **Continuity** — shared invite store (cross-device merchants); agentic booth runners still held
 5. **Gate J** — public chaos-drill evidence (lab `test:chaos-drill` is not that)
 
-Already green in-repo (do not re-litigate without new evidence): Gates B–F lab, ML-DSA default + vectors, Continuity handshake + till bookkeeping, opt-in ML-KEM wire.
+Already green in-repo (do not re-litigate without new evidence): Gates B–F lab, ML-DSA default + vectors, Continuity handshake + till bookkeeping, default sealed ML-KEM wire.
 
 Rules: [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`INVENT.md`](./INVENT.md) · [`QUANTUM.md`](./QUANTUM.md).
 

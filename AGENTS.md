@@ -132,6 +132,7 @@ Discovery index for crawlers/LLMs: [`llms.txt`](llms.txt).
 | [`docs/BUILDERS.md`](docs/BUILDERS.md)                                       | On / for / into              |
 | [`docs/QUICKSTART.md`](docs/QUICKSTART.md)                                   | Run UI + node                |
 | [`docs/demos/shine-in.md`](docs/demos/shine-in.md)                           | `/shine` walkthrough         |
+| [`docs/demos/sealed-gossip.md`](docs/demos/sealed-gossip.md)                 | Default sealed ML-KEM gossip |
 | [`docs/demos/continuity-desk.md`](docs/demos/continuity-desk.md)             | Operator desk                |
 | [`docs/demos/mcflamingo-continuity.md`](docs/demos/mcflamingo-continuity.md) | McFlamingo demo              |
 | [`docs/demos/operator-dns.md`](docs/demos/operator-dns.md)                   | Honest DNS / failover bounds |

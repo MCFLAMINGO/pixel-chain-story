@@ -30,7 +30,6 @@ import {
   tipHash,
   transportKemEnabled,
   transportStatus,
-  generateKemKeypair,
   verifyChain,
   verifyHeaderChain,
   verifyHelloAuth,
@@ -70,6 +69,7 @@ import {
   loadChain,
   loadIdentity,
   loadOrCreateIdentity,
+  loadOrCreateTransportKem,
   loadBridgeFeeder,
   loadPeers,
   loadWallet,
@@ -144,7 +144,7 @@ export class PixelLedgerNode {
 
   private helloSig = "";
   private helloSigTip = "";
-  /** Opt-in PQ transport (PIXEL_TRANSPORT_KEM=1) */
+  /** PQ transport identity — default sealed unless plaintext escape hatch */
   transportKem: KemKeypair | null = null;
   /**
    * Local wave fan-out bus (SPATIAL S4) — notify after tip illuminate/accept.
@@ -241,8 +241,10 @@ export class PixelLedgerNode {
     this.helloSig = await signHello(keypair, this.chain.pixels.length - 1, tip, gossipUrl);
     this.helloSigTip = tip;
     if (transportKemEnabled()) {
-      this.transportKem = generateKemKeypair();
-      console.log("[pixel-ledger] transport PIX-ML-KEM-768 (opt-in PIXEL_TRANSPORT_KEM=1)");
+      this.transportKem = await loadOrCreateTransportKem(this.datadir);
+      console.log(
+        "[pixel-ledger] transport PIX-ML-KEM-768 (default sealed; escape: PIXEL_TRANSPORT_PLAINTEXT=1 or PIXEL_TRANSPORT_KEM=0)",
+      );
     }
     this.gossip = createBunGossip({
       port: this.opts.gossipPort,

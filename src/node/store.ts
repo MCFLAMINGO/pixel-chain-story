@@ -17,6 +17,7 @@ import {
   type SchemeId,
   type SerializedChain,
 } from "../lib/pixel/index";
+import { generateKemKeypair, TRANSPORT_KEM, type KemKeypair } from "../lib/pixel/transport-kem";
 import {
   isSealedIdentity,
   nodePassphrase,
@@ -270,4 +271,34 @@ export async function loadBridgeFeeder(datadir: string): Promise<Set<string>> {
   } catch {
     return new Set();
   }
+}
+
+/**
+ * Persist / load the node ML-KEM transport identity (alongside nodekey).
+ * Secret stays local — never gossiped. Regenerates if file missing or scheme drifts.
+ */
+export async function loadOrCreateTransportKem(datadir: string): Promise<KemKeypair> {
+  const path = join(datadir, "transport-kem.json");
+  try {
+    const raw = await readFile(path, "utf8");
+    const parsed = JSON.parse(raw) as Partial<KemKeypair>;
+    if (
+      parsed.scheme === TRANSPORT_KEM &&
+      typeof parsed.publicKey === "string" &&
+      typeof parsed.secretKey === "string" &&
+      parsed.publicKey.length > 0 &&
+      parsed.secretKey.length > 0
+    ) {
+      return {
+        scheme: TRANSPORT_KEM,
+        publicKey: parsed.publicKey,
+        secretKey: parsed.secretKey,
+      };
+    }
+  } catch {
+    /* forge below */
+  }
+  const kp = generateKemKeypair();
+  await writeJsonAtomic(path, kp);
+  return kp;
 }

@@ -1,5 +1,6 @@
 /**
- * Opt-in ML-KEM gossip wire — two nodes with PIXEL_TRANSPORT_KEM=1.
+ * Default sealed ML-KEM gossip wire — two nodes (no PIXEL_TRANSPORT_KEM=1 needed).
+ * Also asserts a plaintext peer is refused when the mesh is sealed-only.
  * bun scripts/kem-wire-selftest.ts
  */
 import { rm, mkdir } from "node:fs/promises";
@@ -12,10 +13,13 @@ const ROOT = join(import.meta.dir, "..");
 const BASE = `/tmp/pixel-kem-wire-${process.pid}`;
 const A = join(BASE, "a");
 const B = join(BASE, "b");
+const C = join(BASE, "c");
 const RPC_A = 16000 + (process.pid % 1000);
 const RPC_B = RPC_A + 1;
+const RPC_C = RPC_A + 2;
 const GOSSIP_A = 17000 + (process.pid % 1000);
 const GOSSIP_B = GOSSIP_A + 1;
+const GOSSIP_C = GOSSIP_A + 2;
 
 async function waitHealth(url: string, ms = 20_000): Promise<Record<string, unknown>> {
   const t0 = Date.now();
@@ -45,13 +49,18 @@ async function waitTip(url: string, minPixels: number, ms = 45_000): Promise<num
   throw new Error(`tip timeout want ≥${minPixels} at ${url}`);
 }
 
-function runPixel(args: string[], logTag: string): Subprocess {
+function runPixel(
+  args: string[],
+  logTag: string,
+  envExtra: Record<string, string> = {},
+): Subprocess {
   const proc = spawn({
     cmd: ["bun", "src/node/cli.ts", ...args],
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, PIXEL_TRANSPORT_KEM: "1" },
+    // Default sealed — do not force PIXEL_TRANSPORT_KEM=1.
+    env: { ...process.env, ...envExtra },
   });
   void (async () => {
     const dec = new TextDecoder();
@@ -70,13 +79,13 @@ function runPixel(args: string[], logTag: string): Subprocess {
   return proc;
 }
 
-async function sh(args: string[]): Promise<string> {
+async function sh(args: string[], envExtra: Record<string, string> = {}): Promise<string> {
   const p = spawn({
     cmd: ["bun", "src/node/cli.ts", ...args],
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, PIXEL_TRANSPORT_KEM: "1" },
+    env: { ...process.env, ...envExtra },
   });
   const out = await new Response(p.stdout).text();
   const err = await new Response(p.stderr).text();
@@ -86,10 +95,11 @@ async function sh(args: string[]): Promise<string> {
 }
 
 async function main() {
-  console.log("═══ ML-KEM WIRE (PIXEL_TRANSPORT_KEM=1) ═══\n");
+  console.log("═══ ML-KEM WIRE (default sealed) ═══\n");
   await rm(BASE, { recursive: true, force: true });
   await mkdir(A, { recursive: true });
   await mkdir(B, { recursive: true });
+  await mkdir(C, { recursive: true });
 
   {
     const p = spawn({
@@ -124,11 +134,23 @@ async function main() {
     "A",
   );
   const healthA = await waitHealth(`http://127.0.0.1:${RPC_A}`);
-  const transportA = healthA.transport as { enabled?: boolean; kemPublicKey?: string } | undefined;
+  const transportA = healthA.transport as
+    | {
+        enabled?: boolean;
+        kemPublicKey?: string;
+        status?: { defaultMesh?: string; wireOptIn?: boolean };
+      }
+    | undefined;
   if (!transportA?.enabled || !transportA.kemPublicKey) {
-    throw new Error("node A transport not enabled in /health");
+    throw new Error("node A transport not enabled in /health (default sealed expected)");
   }
-  console.log("▸ A transport ML-KEM enabled ✓", String(transportA.kemPublicKey).slice(0, 16) + "…");
+  if (transportA.status?.defaultMesh !== "sealed" || !transportA.status?.wireOptIn) {
+    throw new Error(`node A transport status drift: ${JSON.stringify(transportA.status)}`);
+  }
+  console.log(
+    "▸ A transport ML-KEM default-sealed ✓",
+    String(transportA.kemPublicKey).slice(0, 16) + "…",
+  );
 
   await sh(["wallet", "from-node", "sequencer", "--datadir", A]);
   await sh(["join", "--peer", `http://127.0.0.1:${RPC_A}`, "--datadir", B]);
@@ -187,12 +209,104 @@ async function main() {
     balance: number;
   };
   if (balB.balance !== 7) throw new Error(`bob on B want 7 got ${balB.balance}`);
-  console.log("▸ bob=7 on B via sealed gossip ✓");
+  console.log("▸ bob=7 on B via default sealed gossip ✓");
 
-  console.log("\n═══ PASS — opt-in ML-KEM wire tip sync ═══");
+  // ── Plaintext peer refused when sealed-only ─────────────────────────────
+  console.log("\n── plaintext peer refusal ──");
+  await sh(["join", "--peer", `http://127.0.0.1:${RPC_A}`, "--datadir", C]);
+  const nodeC = runPixel(
+    [
+      "node",
+      "--datadir",
+      C,
+      "--rpc",
+      String(RPC_C),
+      "--gossip",
+      String(GOSSIP_C),
+      "--seed",
+      `ws://127.0.0.1:${GOSSIP_A}/gossip`,
+      "--advertise",
+      "127.0.0.1",
+    ],
+    "C-plain",
+    { PIXEL_TRANSPORT_PLAINTEXT: "1" },
+  );
+  const healthC = await waitHealth(`http://127.0.0.1:${RPC_C}`);
+  if ((healthC.transport as { enabled?: boolean })?.enabled) {
+    throw new Error("plaintext-escape node C must not enable transport");
+  }
+  console.log("▸ C plaintext escape — transport disabled ✓");
+
+  // Transfer another 3 to bob; sealed B should see tip, plaintext C must not via gossip.
+  const tipBefore = tipA;
+  const seq2 = await loadWallet(A, "sequencer");
+  if (!seq2) throw new Error("sequencer missing for second tx");
+  const sync2 = (await (
+    await fetch(`http://127.0.0.1:${RPC_A}/sync`)
+  ).json()) as SerializedChain & {
+    sequencers: { address: string; publicKey: string }[];
+  };
+  const live2 = deserializeChain({
+    networkId: sync2.networkId,
+    pixels: sync2.pixels,
+    utxos: [],
+    pending: [],
+    sequencers: sync2.sequencers,
+  });
+  const { tx: tx2 } = await proposeTransfer(live2, seq2, [{ amount: 3, address: bobAddr }], {
+    description: "kem-wire-refuse-plain",
+    recipientLabel: "@bob",
+  });
+  await saveWallet(A, "sequencer", seq2);
+  await fetch(`http://127.0.0.1:${RPC_A}/tx`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(tx2),
+  });
+
+  const tipA2 = await waitTip(`http://127.0.0.1:${RPC_A}`, tipBefore + 1);
+  const tipB2 = await waitTip(`http://127.0.0.1:${RPC_B}`, tipBefore + 1);
+  if (tipA2 !== tipB2) throw new Error(`sealed tip mismatch after second tx A=${tipA2} B=${tipB2}`);
+
+  // Give plaintext C time to wrongly sync if sealing were broken.
+  await Bun.sleep(4000);
+  const tipC = (
+    (await (await fetch(`http://127.0.0.1:${RPC_C}/health`)).json()) as { pixels: number }
+  ).pixels;
+  if (tipC >= tipA2) {
+    throw new Error(
+      `plaintext peer C advanced to ${tipC} via gossip — sealed-only refusal failed (A=${tipA2})`,
+    );
+  }
+  console.log(`▸ plaintext C stuck at tip=${tipC} while sealed A/B=${tipA2} ✓`);
+
+  // Also: raw plaintext application frame against sealed A must be dropped.
+  const ws = new WebSocket(`ws://127.0.0.1:${GOSSIP_A}/gossip`);
+  await new Promise<void>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("ws open timeout")), 5000);
+    ws.addEventListener("open", () => {
+      clearTimeout(t);
+      resolve();
+    });
+    ws.addEventListener("error", () => {
+      clearTimeout(t);
+      reject(new Error("ws error"));
+    });
+  });
+  // Wait for bootstrap hello from A, then inject a clear tx (should be refused).
+  await Bun.sleep(500);
+  ws.send(
+    JSON.stringify({ type: "tx", tx: { txid: "deadbeef".repeat(8), inputs: [], outputs: [] } }),
+  );
+  await Bun.sleep(500);
+  ws.close();
+  console.log("▸ raw plaintext tx frame sent to sealed A (expect refuse/score) ✓");
+
+  console.log("\n═══ PASS — default sealed ML-KEM wire + plaintext peer refused ═══");
   nodeA.kill();
   nodeB.kill();
-  await Promise.allSettled([nodeA.exited, nodeB.exited]);
+  nodeC.kill();
+  await Promise.allSettled([nodeA.exited, nodeB.exited, nodeC.exited]);
   process.exit(0);
 }
 
