@@ -45,7 +45,7 @@ export function WorldlightPanel() {
       setRail(localRail);
       setFeeder(LockFeeder.createState());
       setLog(
-        "Personal Source forged. USDC rail funded (100 USDC). Bridge escrow ready. Lock → feed → shineIn.",
+        "Personal Source forged. Local lab USDC rail funded (100 test units). Lock feeder ready — not a production bridge.",
       );
     })();
     return () => {
@@ -161,8 +161,9 @@ export function WorldlightPanel() {
         Lock dollars. Shine in.
       </h2>
       <p className="mt-3 max-w-2xl text-muted-foreground">
-        Wired feeder: USDC lock rail (≡ Solidity PixelUsdcLock) or bank-wire attestation → verified
-        receipt → PIX on your Personal Source. No fake string “locks.”
+        Local lab feeder: modeled PixelUsdcLock or bank-wire attestation → verified receipt → PIX on
+        a browser-only lab chain. This is pilot evidence, not a production bridge or the crowned
+        tip.
       </p>
 
       <ul className="mt-6 max-w-2xl space-y-3 text-sm text-muted-foreground">
@@ -187,7 +188,7 @@ export function WorldlightPanel() {
           onClick={() => void shineUsdc(5)}
           className="font-pixel rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
         >
-          Lock $5 USDC → shine in
+          Lab: lock $5 USDC → shine in
         </button>
         <button
           type="button"

@@ -48,8 +48,8 @@ function BuildPage() {
             ["wallet export / import", caps.walletExport],
             ["incremental pixel fetch", caps.incrementalPixels],
             ["chain mirror in wallets", caps.chainMirror],
-            ["fireflies (wave-driven)", caps.fireflies],
-            ["gift & record rules", caps.giftAndRecord],
+            ["firefly twinkle (wave-driven UI)", caps.fireflies],
+            ["gift & record module (bundle only)", caps.giftAndRecord],
           ] as Array<[string, boolean]>
         ).map(([label, on]) => (
           <div key={label} className="col-span-2 flex justify-between gap-6">
@@ -64,6 +64,12 @@ function BuildPage() {
           <dd className="truncate text-[oklch(0.85_0.02_95)]">{caps.defaultTip}</dd>
         </div>
       </dl>
+      <p className="mt-6 max-w-lg text-xs leading-relaxed text-[oklch(0.75_0.02_95)]">
+        Capability means code is in this bundle, not that crowned-Earth consensus enables it. Gift
+        and record enforcement requires <code>PIXEL_GIFT_AND_RECORD=1</code> and is off on the
+        public tip; mint-back is not implemented. The wave-driven twinkle is live UI, while
+        cell-per-moment picture rendering and conduit recycling remain planned.
+      </p>
     </main>
   );
 }

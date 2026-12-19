@@ -4,10 +4,10 @@
  * bun run test:mcflamingo
  *
  * Honesty:
- * - Continuity origin = https://www.mcflamingo.com/ (live Popmenu restaurant)
+ * - Continuity origin = https://www.mcflamingo.com/ (live self-hosted restaurant)
  * - Digest / kill-origin drill uses public/mcflamingo/homepage-snapshot.html
  *   (captured homepage of the live site) served on local booths
- * - Not “Pixel replaces Popmenu/Toast compute” / not public DNS failover
+ * - Not “Pixel replaces the McFlamingo/Toast stack” / not public DNS failover
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -79,7 +79,7 @@ async function main() {
     kind: "static_site",
     digest,
     languages: ["html"],
-    originHost: "popmenu",
+    originHost: "unknown",
     originUrl: MCFLAMINGO_ORIGIN_URL,
     mirrors: [mirrorUrl],
   });
@@ -87,7 +87,7 @@ async function main() {
   if (!canServeWithoutOrigin(continuity)) throw new Error("should serve with mirrors");
   console.log("▸ shone into Pixel (in_the_light) ✓ origin recorded as", MCFLAMINGO_ORIGIN_URL);
 
-  // Kill lab booth — AWS/Popmenu-outage stand-in (not killing the public web)
+  // Kill lab booth — merchant-host outage stand-in (not killing the public web)
   origin.stop(true);
   await Bun.sleep(50);
   let originDead = false;

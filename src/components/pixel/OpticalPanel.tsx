@@ -70,7 +70,7 @@ export function OpticalPanel({
   return (
     <section id="optical" className="pixel-rise relative">
       <p className="font-pixel text-xs font-semibold tracking-[0.28em] text-primary uppercase">
-        Analog bridge
+        Analog key transfer
       </p>
       <h2 className="font-pixel mt-3 text-3xl font-bold tracking-tight md:text-4xl">
         The picture holds the key

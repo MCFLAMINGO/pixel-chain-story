@@ -2,15 +2,15 @@
 
 Continuity does **not** take over `mcflamingo.com` DNS today. Continuity ops deepen Pixel (map + settlement + invites + webhook) without claiming Pixel hosts the internet.
 
-| Layer              | Who owns it                    | Continuity role                                             |
-| ------------------ | ------------------------------ | ----------------------------------------------------------- |
-| Public domain      | Merchant / registrar           | Untouched                                                   |
-| Live menu / order  | Popmenu (`www.mcflamingo.com`) | Linked as origin of truth                                   |
-| Continuity map     | Pixel tip `CONT-<digest>`      | Proves which artifact was shone in                          |
-| Continuity booth   | `/continuity/booth/$domain`    | Settles PIX while Continuity is live                        |
-| Till fees          | Pixel UTXOs when `origin_dark` | Ops mark or origin health probe                             |
-| Cross-phone invite | Invite pack or node ops store  | Desk **Copy invite pack** / `GET /continuity/invite/:token` |
-| Order webhook      | Pixel node + shared secret     | `POST /continuity/order` → `handleContinuityOrder`          |
+| Layer              | Who owns it                                                    | Continuity role                                             |
+| ------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| Public domain      | Merchant / registrar                                           | Untouched                                                   |
+| Live menu / order  | McFlamingo (`www.mcflamingo.com`; `/order` hands off to Toast) | Linked as origin of truth                                   |
+| Continuity map     | Pixel tip `CONT-<digest>`                                      | Proves which artifact was shone in                          |
+| Continuity booth   | `/continuity/booth/$domain`                                    | Settles PIX while Continuity is live                        |
+| Till fees          | Pixel UTXOs when `origin_dark`                                 | Ops mark or origin health probe                             |
+| Cross-phone invite | Invite pack or node ops store                                  | Desk **Copy invite pack** / `GET /continuity/invite/:token` |
+| Order webhook      | Pixel node + shared secret                                     | `POST /continuity/order` → `handleContinuityOrder`          |
 
 ## Discipline line (always pair usefulness with Pixel)
 
@@ -43,4 +43,4 @@ curl -s -X POST http://127.0.0.1:8545/continuity/order \
 - Configuring Popmenu/Toast dashboard to hit the webhook URL + secret
 - Gate J public chaos drill evidence
 
-Do not tell merchants “Pixel hosts your site” or “DNS is flipped.” Tell them: map + till on Pixel; checkout booth / webhook settles PIX; live food still opens on Popmenu.
+Do not tell merchants “Pixel hosts your site” or “DNS is flipped.” Tell them: map + till on Pixel; checkout booth / webhook settles PIX; the live menu stays on the merchant site.

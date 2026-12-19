@@ -27,7 +27,8 @@ export const Route = createFileRoute("/continuity_/join/$token")({
       { title: "Turn on Continuity — PIXEL" },
       {
         name: "description",
-        content: "One tap to keep your shop reachable when the host blinks.",
+        content:
+          "Lab merchant join for a Continuity digest and till model; production mirrors are operator-deployed.",
       },
     ],
   }),
@@ -142,8 +143,9 @@ function MerchantJoin() {
           <div className="mt-12">
             <p className="font-pixel text-xl text-primary">You’re covered.</p>
             <p className="mt-3 text-sm text-muted-foreground">
-              Continuity is on for {store.name}. Keep selling — if your host goes dark, customers
-              still reach you and the till only kicks in on those surviving checkouts.
+              Continuity is on for {store.name} in this browser lab. The till model can react when
+              ops mark the origin dark; production mirrors and public failover still require
+              operator deployment.
             </p>
             {isMcFlamingo && (
               <div className="mt-8 space-y-3">
@@ -163,7 +165,7 @@ function MerchantJoin() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Order on Popmenu
+                    Order online
                   </a>
                 </div>
               </div>

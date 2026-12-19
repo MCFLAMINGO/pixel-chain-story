@@ -2,7 +2,7 @@
  * Continuity settlement on Pixel — booth checkout + till UTXOs.
  *
  * Real chain mutations (proposeTransfer + sequenceBlock).
- * Does not claim DNS/Popmenu hosting takeover.
+ * Does not claim merchant hosting or DNS takeover.
  */
 
 import {
@@ -429,7 +429,7 @@ export async function handleContinuityOrder(params: {
 }
 
 export function boothHonesty(plane: SettlementPlane = "lab_local"): string {
-  return `${settlementHonesty(plane)} Live menu/order can still open on Popmenu. Pixel does not take over merchant DNS.`;
+  return `${settlementHonesty(plane)} Live menu/order stay on the merchant site (McFlamingo orders via Toast). Pixel does not take over merchant DNS.`;
 }
 
 export function findStoreByDomain(

@@ -44,7 +44,8 @@ export const Route = createFileRoute("/continuity")({
       { title: "PIXEL — Continuity admin" },
       {
         name: "description",
-        content: "Sell store continuity: secure link → merchant turns on → assign booths → live.",
+        content:
+          "Continuity admin lab: offers, joins, digest maps, booths, and operator-planned mirrors.",
       },
     ],
   }),
@@ -198,7 +199,7 @@ function ContinuityAdmin() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Order on Popmenu
+                Order online
               </a>
               <a
                 className="continuity-btn-ghost"
@@ -238,8 +239,8 @@ function ContinuityAdmin() {
               inside localhost.
             </li>
             <li>
-              <span className="text-foreground">Open live menu / Order on Popmenu</span> — the real
-              McFlamingo site (this is where the food menu is).
+              <span className="text-foreground">Open live menu / Order online</span> — the
+              self-hosted McFlamingo site (this is where the food menu is).
             </li>
             <li>
               <span className="text-foreground">Open join page</span> — merchant Continuity toggle
@@ -247,11 +248,12 @@ function ContinuityAdmin() {
             </li>
             <li>
               <span className="text-foreground">Probe / chaos drill / booth jobs</span> — lab
-              bookkeeping and checklists. Checking a box does not run rsync or change Popmenu.
+              bookkeeping and checklists. Checking a box does not deploy mirrors or change the live
+              site.
             </li>
             <li>
               Never open <code>/mcflamingo/homepage-snapshot.html</code> expecting a menu — that
-              file is digest-only (broken without Popmenu scripts).
+              file is digest-only (a static capture, not an interactive menu).
             </li>
           </ul>
         </div>

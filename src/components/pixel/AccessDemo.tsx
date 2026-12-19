@@ -23,7 +23,7 @@ function formatResult(res: AccessResult): string {
   return `${res.reply.sms}\n\n(${res.reply.code})${extra}`;
 }
 
-/** Signal bridge demo — invites Kindling; never spends. */
+/** Signal on-ramp demo — invites Kindling; never spends. */
 export function AccessDemo() {
   const [personaId, setPersonaId] =
     useState<(typeof ACCESS_PERSONAS)[number]["id"]>("kansas_farmer");

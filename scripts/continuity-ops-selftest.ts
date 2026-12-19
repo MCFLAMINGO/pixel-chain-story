@@ -15,8 +15,12 @@ import {
   goLive,
   markInviteSent,
   markStoreOriginDark,
+  MCFLAMINGO_MENU_URL,
+  MCFLAMINGO_ORDER_URL,
+  MCFLAMINGO_ORIGIN_URL,
   merchantJoin,
   merchantOfferCopy,
+  mcflamingoContinuityHonesty,
   seedMcFlamingoDemo,
   selfServeShineIn,
   shineInPlainThesis,
@@ -101,20 +105,36 @@ async function main() {
   );
   let demo = emptyOpsState("McFlamingo Continuity");
   demo = await seedMcFlamingoDemo(demo, html, {
-    originUrl: "https://www.mcflamingo.com/",
-    mirrorUrls: ["https://www.mcflamingo.com/", "https://www.mcflamingo.com/menu"],
+    originUrl: MCFLAMINGO_ORIGIN_URL,
+    mirrorUrls: [MCFLAMINGO_ORIGIN_URL, MCFLAMINGO_MENU_URL],
   });
   if (demo.stores[0]?.step !== "live") throw new Error("mcflamingo seed not live");
   if (demo.stores[0]?.name !== "McFlamingo") throw new Error("name");
-  if (demo.stores[0]?.originUrl !== "https://www.mcflamingo.com/") {
+  if (demo.stores[0]?.originUrl !== MCFLAMINGO_ORIGIN_URL) {
     throw new Error("origin must be live McFlamingo site");
   }
   if (!demo.stores[0]?.digest) throw new Error("digest missing");
   if (demo.stores[0]?.continuity?.state !== "in_the_light") throw new Error("siso");
+  if (MCFLAMINGO_MENU_URL !== "https://www.mcflamingo.com/menu") {
+    throw new Error("live menu URL drift");
+  }
+  if (MCFLAMINGO_ORDER_URL !== "https://www.mcflamingo.com/order") {
+    throw new Error("live order URL drift");
+  }
+  if (!mcflamingoContinuityHonesty().includes("Toast")) {
+    throw new Error("McFlamingo hosting honesty must name the current Toast hand-off");
+  }
+  if (mcflamingoContinuityHonesty().includes("served by Popmenu")) {
+    throw new Error("stale Popmenu hosting claim");
+  }
+  if (demo.rungs.slice(0, 2).some((r) => r.provider !== "McFlamingo")) {
+    throw new Error("McFlamingo rungs must name the current self-hosted provider");
+  }
+  console.log("▸ self-hosted menu + /order Toast hand-off pinned ✓");
   const firstId = demo.stores[0]!.id;
   demo = await seedMcFlamingoDemo(demo, html, {
-    originUrl: "https://www.mcflamingo.com/",
-    mirrorUrls: ["https://www.mcflamingo.com/", "https://www.mcflamingo.com/menu"],
+    originUrl: MCFLAMINGO_ORIGIN_URL,
+    mirrorUrls: [MCFLAMINGO_ORIGIN_URL, MCFLAMINGO_MENU_URL],
   });
   if (demo.stores.length !== 1) throw new Error("re-seed must replace prior McFlamingo row");
   if (demo.stores[0]!.id === firstId) throw new Error("re-seed should mint a fresh store id");

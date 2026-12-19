@@ -114,7 +114,9 @@ async function main() {
   if (tillAccruedPix(settled.ops.stores[0]!) !== 3) throw new Error("accrued 3");
   console.log("▸ second booth till fee 1 · till bal 3 ✓");
 
-  console.log("\nHonesty: booth settles PIX; Popmenu still serves live menu; no DNS claim.");
+  console.log(
+    "\nHonesty: booth settles PIX on a lab Continuity canvas; the merchant site serves the live menu and Toast handles McFlamingo orders; no DNS claim.",
+  );
   console.log("═══ PASS — Continuity order / booth settlement ═══");
 }
 

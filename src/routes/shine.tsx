@@ -22,7 +22,7 @@ export const Route = createFileRoute("/shine")({
       {
         name: "description",
         content:
-          "Keep your website reachable when the host blinks. Bring your brand. Press Shine in.",
+          "Lab: register your brand digest on a Continuity canvas. Production mirrors and failover still require operator deployment.",
       },
     ],
   }),
@@ -136,13 +136,13 @@ function ShineInPage() {
               <span className="text-foreground">{doneStore.name}</span> Continuity digest is{" "}
               {doneStore.anchoredOnPixel ? (
                 <>
-                  anchored on Pixel at tip #{doneStore.pixelIndex} (
+                  recorded on a lab Continuity canvas at tip #{doneStore.pixelIndex} (
                   <span className="font-mono text-xs">{doneStore.registerRef}</span>).
                 </>
               ) : (
                 <>not yet on Pixel — something went wrong.</>
               )}{" "}
-              {merchantOfferCopy(doneStore)}
+              {merchantOfferCopy(doneStore)} This is lab_local, not the public crowned-Earth tip.
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{mcflamingoContinuityHonesty()}</p>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -171,7 +171,7 @@ function ShineInPage() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Order on Popmenu
+                Order online
               </a>
               <Link to="/continuity" className="continuity-btn-ghost">
                 Continuity desk (lab)
@@ -238,8 +238,9 @@ function ShineInPage() {
               />
             </label>
             <p className="text-sm text-muted-foreground">
-              Finish your site however you already do. Then press Shine in — we hold the map so
-              Continuity can outlive a dead host. McFlamingo preview opens{" "}
+              Finish your site however you already do. Then press Shine in — this lab records its
+              digest and mirror plan. Production mirrors are not deployed by this button. McFlamingo
+              preview opens{" "}
               <a
                 className="underline"
                 href={MCFLAMINGO_ORIGIN_URL}
@@ -267,7 +268,7 @@ function ShineInPage() {
 
         <p className="mt-16 text-xs leading-relaxed text-muted-foreground">
           No DNS panels. No rsync. Lab note: this browser keeps your Continuity record locally for
-          now — same idea as Spotify: you press play; the mirrors stay backstage.
+          now. Mirror publishing and DNS failover remain explicit operator steps.
         </p>
       </div>
     </main>
