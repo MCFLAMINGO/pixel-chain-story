@@ -13,11 +13,7 @@ import { fileURLToPath } from "node:url";
 import { assertCrownedPublicTip } from "./crowned-genesis";
 import type { LedgerPixel } from "./chain";
 import type { SequencerId } from "./chain";
-import {
-  builtinTipMirrors,
-  type TipMirrorEntry,
-  type TipMirrorsFile,
-} from "./tip-mirrors-config";
+import { builtinTipMirrors, type TipMirrorEntry, type TipMirrorsFile } from "./tip-mirrors-config";
 
 export { builtinTipMirrors } from "./tip-mirrors-config";
 export type { TipMirrorEntry, TipMirrorsFile } from "./tip-mirrors-config";

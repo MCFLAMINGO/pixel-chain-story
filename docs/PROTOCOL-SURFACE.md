@@ -76,7 +76,7 @@ module may import from this set.
 Wallets (`people-wallet*`, `custody`), bridges and anchoring (`bridge*`, `anchor*`,
 `ula-*`, `eth-usdc-lock`, `lock-*`), Continuity (`continuity-*`, `siso`), optical
 (`optical-capture`, `pay-*`), node infrastructure (`peer-score`, `transport-kem`,
-`rate-limit`, `light-client`, `chain-mirror*`, `tip-mirrors`), and UI feeds (`lattice`, `spatial-sink`,
+`rate-limit`, `light-client`, `chain-mirror*`, `tip-mirrors*`), and UI feeds (`lattice`, `spatial-sink`,
 `wave-bus`, `firefly`, `tip-mark`, `spatial-index`, `wave-rules`).
 
 Real, useful, and not the ledger. A bug in any of them is a bug in a product surface, not

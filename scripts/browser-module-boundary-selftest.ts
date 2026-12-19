@@ -54,7 +54,9 @@ function walk(file: string, chain: string[]): void {
 
     const specifier = declaration.moduleSpecifier.text;
     if (specifier.startsWith("node:")) {
-      violations.push([...chain, file, specifier].map((part) => part.replace(`${ROOT}/`, "")).join(" → "));
+      violations.push(
+        [...chain, file, specifier].map((part) => part.replace(`${ROOT}/`, "")).join(" → "),
+      );
       continue;
     }
     const next = resolveSource(file, specifier);
