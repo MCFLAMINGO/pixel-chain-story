@@ -66,7 +66,7 @@ const PEOPLE_DOORS = [
   },
   {
     title: "Shine a brand in",
-    line: "Continuity map — reachable when the host blinks.",
+    line: "Continuity map (lab) — digest and mirror plan; production failover is not shipped.",
     to: "/shine" as const,
     cta: "Shine in",
   },
@@ -97,8 +97,8 @@ const PEOPLE_DOORS = [
 ] as const;
 
 const SEEDS = [
-  "Continuity for any origin — clinic, village site, menu — mirrors when host blinks.",
-  "Booth till — origin dark, Pay with Pixel still settles.",
+  "Continuity for any origin — clinic, village site, menu — lab map today; operator-deployed mirrors next.",
+  "Booth till (lab) — origin-dark settlement on local Continuity UTXOs.",
   "Presence spend — two lights meet; SMS never spends.",
   "Agnostic shine-in — world locks in; Pixel stays the settlement picture.",
   "Agents shine in — MCP and tools as LightArtifacts; no rewrite VM.",
@@ -146,8 +146,9 @@ function DoorsPage() {
           Shine existence and value onto one shared picture.
         </h2>
         <p className="mt-5 max-w-xl text-muted-foreground">
-          Scarce PIX. Proof of Light Sequence. Color absent without light. Not hosting, not cards,
-          not a second you — settlement and continuity under verification.
+          10.3 billion PIX ceiling. Flat Proof of Light Sequence emission. Color absent without
+          light. Not hosting, not cards, not a second you — settlement and continuity under
+          verification.
         </p>
       </section>
 

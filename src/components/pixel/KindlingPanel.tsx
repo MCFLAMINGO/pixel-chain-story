@@ -234,7 +234,15 @@ export function KindlingPanel() {
         </div>
       )}
 
-      {seal && <p className="font-pixel mt-6 text-sm text-primary">Seal: {seal.boundLabel}</p>}
+      {seal && (
+        <div className="mt-6">
+          <p className="font-pixel text-sm text-primary">Seal: {seal.boundLabel}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Presence channel: {seal.channel} — simulated is a browser lab, not witness-attested
+            physical presence.
+          </p>
+        </div>
+      )}
       {log && (
         <pre className="mt-4 max-w-2xl whitespace-pre-wrap border border-border bg-background/70 p-3 text-sm">
           {log}

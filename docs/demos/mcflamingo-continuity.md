@@ -2,13 +2,13 @@
 
 ## What is real
 
-| Thing               | Where                                    |
-| ------------------- | ---------------------------------------- |
-| Restaurant homepage | https://www.mcflamingo.com/              |
-| **Food menu**       | https://www.mcflamingo.com/menu          |
-| Online ordering     | https://www.mcflamingo.com/popmenu-order |
+| Thing               | Where                            |
+| ------------------- | -------------------------------- |
+| Restaurant homepage | https://www.mcflamingo.com/      |
+| **Food menu**       | https://www.mcflamingo.com/menu  |
+| Online ordering     | https://www.mcflamingo.com/order |
 
-Those URLs are the live Popmenu restaurant. If they work in your normal browser, the menu is real.
+Those URLs are the live self-hosted McFlamingo site; /order hands off to Toast. If they work in your normal browser, the menu is real.
 
 ## What Continuity does on Pixel (real)
 
@@ -26,9 +26,9 @@ bun run test:shine-chain
 
 ## What Continuity does _not_ do
 
-- Host or replace the Popmenu menu HTML
-- Public DNS failover when Popmenu dies
-- Auto-configured Popmenu/Toast dashboard (you still point their webhook at Pixel with a secret)
+- Host or replace the McFlamingo menu HTML
+- Public DNS failover when the merchant host dies
+- Auto-configured Toast dashboard (you still point their webhook at Pixel with a secret)
 
 Cross-phone invites: **invite pack** from the Continuity desk, or node `GET /continuity/invite/:token` after ops sync. Order path: `POST /continuity/order` on the Pixel node (`bun run test:continuity-deepen`).
 

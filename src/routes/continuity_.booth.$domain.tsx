@@ -141,7 +141,7 @@ function ContinuityBooth() {
           {boothHonesty(store.tipMarkAttachment ?? "lab_local")}
         </p>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Map + booth share one canvas after Go live. Live menu can still open on Popmenu —
+          Map + booth share one lab canvas after Go live. Live menu stays on the merchant site —
           Continuity ops, not DNS takeover.
         </p>
 
@@ -152,7 +152,7 @@ function ContinuityBooth() {
             target="_blank"
             rel="noreferrer"
           >
-            Live menu (Popmenu)
+            Live menu
           </a>
           <a
             className="continuity-btn-ghost inline-flex text-sm"
@@ -160,7 +160,7 @@ function ContinuityBooth() {
             target="_blank"
             rel="noreferrer"
           >
-            Order on Popmenu
+            Order online
           </a>
           <a
             className="continuity-btn-ghost inline-flex text-sm"
@@ -211,7 +211,7 @@ function ContinuityBooth() {
 
         {receipt && (
           <div className="mt-10 space-y-2" role="status">
-            <p className="font-pixel text-xl text-primary">Settled on Pixel</p>
+            <p className="font-pixel text-xl text-primary">Settled on lab Continuity canvas</p>
             <p className="text-sm text-muted-foreground">{receipt.honesty}</p>
             <p className="font-mono text-xs break-all text-muted-foreground">
               canvas {receipt.canvas} · tip #{receipt.tipIndex} · sale{" "}

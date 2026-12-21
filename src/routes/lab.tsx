@@ -10,7 +10,14 @@ import { RealityField } from "@/components/pixel/RealityField";
 import { SpatialSinkPanel } from "@/components/pixel/SpatialSinkPanel";
 import { TransferDeck } from "@/components/pixel/TransferDeck";
 import { usePixelChain } from "@/hooks/use-pixel-chain";
-import { EXPRESSION_AXIOM, datacenterRebuke, estimatePoLSCost } from "@/lib/pixel";
+import {
+  EXPRESSION_AXIOM,
+  GENESIS_LIGHT_REWARD,
+  LIGHT_HORIZON,
+  PIX_HARD_CAP,
+  datacenterRebuke,
+  estimatePoLSCost,
+} from "@/lib/pixel";
 
 /** Builder / protocol lab — not the public face. The site face is `/` (billboard). */
 export const Route = createFileRoute("/lab")({
@@ -142,12 +149,15 @@ function Lab() {
           <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{datacenterRebuke()}</p>
           <ul className="mt-6 max-w-2xl list-disc space-y-3 pl-5 text-muted-foreground">
             <li>
-              <span className="text-foreground">10,300,000,000 PIX</span> — scarcity schedule; light
-              rewards ({energy.model}).
+              <span className="text-foreground">{PIX_HARD_CAP.toLocaleString()} PIX</span> —
+              peak-human ceiling; flat {GENESIS_LIGHT_REWARD} PIX per illuminated pixel to{" "}
+              {LIGHT_HORIZON.toLocaleString()} pixels, reaching the ceiling exactly. ({energy.model}
+              ).
             </li>
             <li>
-              <span className="text-foreground">Sovereign nodes</span> — diversity policy enforced
-              when ≥7 providers are registered (local lab skips).
+              <span className="text-foreground">Sovereignty policy</span> — code enforces provider
+              diversity at ≥7 registered providers; the crowned Earth still has one Railway
+              sequencer and no independent archive witness yet.
             </li>
           </ul>
         </section>

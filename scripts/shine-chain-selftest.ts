@@ -71,7 +71,9 @@ async function main() {
 
   console.log("\nHonesty:");
   console.log("  • Digest of McFlamingo homepage is on a real Pixel tip (CONT memo)");
-  console.log("  • Menu/order still served by Popmenu — Pixel holds the map, not the HTML host");
+  console.log(
+    "  • Menu is self-hosted at mcflamingo.com; ordering hands off to Toast. Pixel holds the map, not the HTML host",
+  );
   console.log("\n═══ PASS — Continuity on Pixel ═══");
 }
 

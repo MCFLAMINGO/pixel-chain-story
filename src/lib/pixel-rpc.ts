@@ -3,7 +3,7 @@ import {
   CROWNED_NETWORK_ID,
   PUBLIC_TIP_RPC_DEFAULT,
 } from "./pixel/crowned-genesis";
-import { builtinTipMirrors } from "./pixel/tip-mirrors";
+import { builtinTipMirrors } from "./pixel/tip-mirrors-config";
 
 /**
  * Default RPC for the public live field + /wallet.

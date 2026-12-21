@@ -113,6 +113,7 @@ function checkProtocolSurface(root: string): void {
     "tip-host-contract",
     "tip-mark",
     "tip-mirrors",
+    "tip-mirrors-config",
     "transport-kem",
     "ula-evm",
     "ula-mldsa",

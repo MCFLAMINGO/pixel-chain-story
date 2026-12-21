@@ -11,7 +11,7 @@ export const Route = createFileRoute("/mcflamingo")({
       { title: "McFlamingo → live menu" },
       {
         name: "description",
-        content: "Redirect to the live McFlamingo Popmenu menu.",
+        content: "Redirect to the live self-hosted McFlamingo menu.",
       },
       { httpEquiv: "refresh", content: `0;url=${MCFLAMINGO_MENU_URL}` },
     ],

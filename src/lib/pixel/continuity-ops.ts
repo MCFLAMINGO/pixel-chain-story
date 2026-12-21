@@ -213,12 +213,12 @@ export function emptyOpsState(operatorName = "McFlamingo Continuity"): Continuit
 }
 
 export const MCFLAMINGO_DEMO_DOMAIN = "mcflamingo.com";
-/** Live restaurant origin — Popmenu site (Ponte Vedra Beach). */
+/** Live self-hosted restaurant origin (Ponte Vedra Beach). */
 export const MCFLAMINGO_ORIGIN_URL = "https://www.mcflamingo.com/";
 /** Browse menu on the real site (not a localhost page). */
 export const MCFLAMINGO_MENU_URL = "https://www.mcflamingo.com/menu";
 /** Ordering deep link on the real site. */
-export const MCFLAMINGO_ORDER_URL = "https://www.mcflamingo.com/popmenu-order";
+export const MCFLAMINGO_ORDER_URL = "https://www.mcflamingo.com/order";
 /**
  * Digest-only artifact (for Continuity map hashing / CLI drills).
  * Never present this URL to humans as “the menu” — scripts are stripped; it looks dead.
@@ -228,7 +228,7 @@ export const MCFLAMINGO_SNAPSHOT_HREF = "/mcflamingo/homepage-snapshot.html";
 
 /** Honest lab thesis — Continuity desk ≠ hosting the restaurant. */
 export function mcflamingoContinuityHonesty(): string {
-  return "The McFlamingo menu is served by Popmenu at www.mcflamingo.com. Continuity anchors a sha512 digest of that site onto a real Pixel tip (CONT-… memo). Pixel does not host the restaurant page or replace Popmenu DNS.";
+  return "McFlamingo now runs its own site at www.mcflamingo.com; the menu lives at /menu and online orders hand off through /order to Toast. Continuity anchors a sha512 digest on a lab Continuity canvas (CONT-… memo). Pixel does not host the restaurant or take over its DNS.";
 }
 
 export interface StorefrontPixelAnchor {
@@ -337,26 +337,31 @@ export async function fetchMcFlamingoHomepageHtml(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ html: string; source: "live" | "snapshot"; originUrl: string }> {
   const originUrl = MCFLAMINGO_ORIGIN_URL;
-  try {
-    const live = await fetchImpl(originUrl, {
-      method: "GET",
-      mode: "cors",
-      credentials: "omit",
-      redirect: "follow",
-    });
-    if (live.ok) {
-      const html = await live.text();
-      if (
-        html.trim() &&
-        !isUnusableOriginHtml(html) &&
-        /mcflamingo/i.test(html) &&
-        /ponte\s*vedra/i.test(html)
-      ) {
-        return { html, source: "live", originUrl };
+  // Browsers cannot read the restaurant origin unless it opts into CORS. Trying anyway
+  // succeeds only as a noisy console error before this function falls back. Use the
+  // current committed capture directly in a browser; server-side drills may still fetch
+  // the live origin and refresh that evidence.
+  if (typeof window === "undefined") {
+    try {
+      const live = await fetchImpl(originUrl, {
+        method: "GET",
+        credentials: "omit",
+        redirect: "follow",
+      });
+      if (live.ok) {
+        const html = await live.text();
+        if (
+          html.trim() &&
+          !isUnusableOriginHtml(html) &&
+          /mcflamingo/i.test(html) &&
+          /ponte\s*vedra/i.test(html)
+        ) {
+          return { html, source: "live", originUrl };
+        }
       }
+    } catch {
+      // Expected when the origin is unavailable to the server-side drill.
     }
-  } catch {
-    // Expected from many browsers (CORS) and some labs (Cloudflare).
   }
 
   const snap = await fetchImpl(MCFLAMINGO_SNAPSHOT_HREF);
@@ -410,7 +415,7 @@ export async function seedMcFlamingoDemo(
   next = attachStoreDigest(next, storeId, await digestArtifactText(html));
 
   // Human-facing mirrors must be LIVE restaurant URLs — never the local digest snapshot
-  // (stripped Popmenu HTML looks like a dead/404 page when opened in a browser).
+  // (a static HTML capture is digest evidence, not the interactive live site).
   const mirrors = opts?.mirrorUrls?.length
     ? opts.mirrorUrls
     : [MCFLAMINGO_ORIGIN_URL, MCFLAMINGO_MENU_URL];
@@ -418,14 +423,14 @@ export async function seedMcFlamingoDemo(
     next = updateRung(next, next.rungs[0]!.id, {
       baseUrl: mirrors[0],
       label: "Live McFlamingo — homepage",
-      provider: "Popmenu",
+      provider: "McFlamingo",
     });
   }
   if (mirrors[1]) {
     next = updateRung(next, next.rungs[1]!.id, {
       baseUrl: mirrors[1],
       label: "Live McFlamingo — menu",
-      provider: "Popmenu",
+      provider: "McFlamingo",
     });
   }
 
@@ -501,7 +506,7 @@ export async function selfServeShineIn(
 }
 
 export function shineInPlainThesis(): string {
-  return "If your host goes dark, your customers can still reach you. Bring your brand. Press Shine in. No DNS homework.";
+  return "Lab: press Shine in to register your brand and digest on a Continuity canvas. Mirror deployment and public failover remain operator work; this button does not take over DNS.";
 }
 
 function randomToken(): string {

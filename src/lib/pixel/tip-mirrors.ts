@@ -10,29 +10,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  CROWNED_GENESIS_HASH,
-  CROWNED_NETWORK_ID,
-  PUBLIC_TIP_RPC_DEFAULT,
-  assertCrownedPublicTip,
-} from "./crowned-genesis";
+import { assertCrownedPublicTip } from "./crowned-genesis";
 import type { LedgerPixel } from "./chain";
 import type { SequencerId } from "./chain";
+import { builtinTipMirrors, type TipMirrorEntry, type TipMirrorsFile } from "./tip-mirrors-config";
 
-export interface TipMirrorEntry {
-  id: string;
-  rpc: string;
-  role?: "primary" | "mirror" | "archive";
-  note?: string;
-}
-
-export interface TipMirrorsFile {
-  networkId: number;
-  genesisHash: string;
-  genesisPrefix?: string;
-  mirrors: TipMirrorEntry[];
-  gossipSeeds?: string[];
-}
+export { builtinTipMirrors } from "./tip-mirrors-config";
+export type { TipMirrorEntry, TipMirrorsFile } from "./tip-mirrors-config";
 
 export interface TipSyncPayload {
   pixels: LedgerPixel[];
@@ -98,23 +82,6 @@ export function parseTipMirrors(raw: unknown): TipMirrorsFile {
 
 export function loadTipMirrors(path: string = defaultTipMirrorsPath()): TipMirrorsFile {
   return parseTipMirrors(JSON.parse(readFileSync(path, "utf8")));
-}
-
-/** Built-in fallback when the file is missing — still one entry, but typed. */
-export function builtinTipMirrors(): TipMirrorsFile {
-  return {
-    networkId: CROWNED_NETWORK_ID,
-    genesisHash: CROWNED_GENESIS_HASH,
-    genesisPrefix: "f1d193f62d54e982",
-    mirrors: [
-      {
-        id: "railway-primary",
-        rpc: PUBLIC_TIP_RPC_DEFAULT,
-        role: "primary",
-      },
-    ],
-    gossipSeeds: [],
-  };
 }
 
 export function loadTipMirrorsOrBuiltin(path?: string): TipMirrorsFile {
