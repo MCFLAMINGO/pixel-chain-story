@@ -32,6 +32,13 @@ import {
 } from "./bridge-custody";
 import { proposeTransfer, sequenceBlock, type LedgerPixel, type PixelChainState } from "./chain";
 import { BOOTSTRAP_INGRESS_PIX_PER_USD } from "./bootstrap";
+import {
+  assertShineInMldsaSigners,
+  assertShineInMldsaSignature,
+  buildMldsaGateReceipt,
+  verifyMldsaGateReceiptOffline,
+  type MldsaGateReceipt,
+} from "./ula-mldsa";
 
 export type IngressKind = "usd_value" | "domain" | "treasury" | "application" | "site";
 
@@ -87,6 +94,12 @@ export interface IlluminatedIngress {
   pixCredited: number;
   summary: string;
   attestationJson?: string;
+  /**
+   * Pixel-side ML-DSA gate receipt for value shine-in.
+   * People recompute `commit` offline via `verifyMldsaGateReceiptOffline`.
+   * Foreign lock logs stay receipts only — this binding is on Pixel.
+   */
+  mldsaGateReceipt?: MldsaGateReceipt;
 }
 
 function kindToArtifactKind(kind: IngressKind): LightArtifact["kind"] {
@@ -191,6 +204,9 @@ export async function prepareIngress(req: IngressRequest): Promise<PreparedIngre
  *
  * `bridgeVault` signs the release — it is escrow, not the user's custodian.
  * User keys never enter this function.
+ *
+ * Fail-closed PQ gate: tip sequencer and vault signer must be PIX-ML-DSA-65.
+ * Value credit also binds a Pixel-side ML-DSA gate receipt people can recompute.
  */
 export async function illuminateIngress(params: {
   prepared: PreparedIngress;
@@ -204,12 +220,19 @@ export async function illuminateIngress(params: {
   const { prepared } = params;
   let state = params.state;
 
+  // Refuse before custody consume so a soft scheme cannot burn a foreign ref.
+  assertShineInMldsaSigners({
+    sequencer: params.sequencer,
+    bridgeVault: params.bridgeVault,
+  });
+
   // Custody inversion: foreign receipt verified + amount bound + ref burned
   // before any PIX moves (PIX-09).
   assertVaultReleaseAuthorized(prepared, params.releasePolicy);
   consumeVaultRelease(prepared, params.releasePolicy);
 
   let pixCredited = 0;
+  let releaseTx: Awaited<ReturnType<typeof proposeTransfer>>["tx"] | undefined;
   if (prepared.pixCredit > 0 && prepared.bridgeMessage) {
     // Bridge vault is protocol escrow (signs release). User seed never enters.
     if (prepared.bridgeMessage.toAddress !== prepared.request.ownerAddress) {
@@ -231,6 +254,7 @@ export async function illuminateIngress(params: {
       },
     );
     state = spoken.state;
+    releaseTx = spoken.tx;
     pixCredited = prepared.pixCredit;
   } else {
     // Domain / treasury / app — anchor continuity in a pixel (vault self-memo; not user custody)
@@ -245,13 +269,22 @@ export async function illuminateIngress(params: {
       },
     );
     state = spoken.state;
+    releaseTx = spoken.tx;
+  }
+
+  if (releaseTx) {
+    for (const input of releaseTx.inputs) {
+      assertShineInMldsaSignature(input.signature ?? "", "vault");
+    }
   }
 
   state = await sequenceBlock(state, params.sequencer);
   const tip = state.pixels[state.pixels.length - 1];
+  assertShineInMldsaSignature(tip.lightProof.signature, "tip sequencer");
   const continuity = acceptIntoLight(prepared.continuity, tip.index);
 
   let attestationJson: string | undefined;
+  let mldsaGateReceipt: MldsaGateReceipt | undefined;
   if (prepared.bridgeMessage) {
     const att = await createAttestation({
       pixel: tip,
@@ -261,6 +294,22 @@ export async function illuminateIngress(params: {
       sequencer: params.sequencer,
     });
     attestationJson = JSON.stringify(att);
+    if (pixCredited > 0) {
+      const trusted = state.sequencers.map((s) => s.address);
+      const gate = await buildMldsaGateReceipt(att, trusted);
+      if (!gate.ok) {
+        throw new Error(`Shine-in refused: ML-DSA gate receipt failed (${gate.reason})`);
+      }
+      const offline = verifyMldsaGateReceiptOffline(gate.receipt);
+      if (!offline.ok) {
+        throw new Error(`Shine-in refused: gate receipt did not recompute (${offline.reason})`);
+      }
+      mldsaGateReceipt = gate.receipt;
+    }
+  }
+
+  if (pixCredited > 0 && !mldsaGateReceipt) {
+    throw new Error("Shine-in refused: PIX credit requires a Pixel-side ML-DSA gate receipt");
   }
 
   const summary =
@@ -268,7 +317,7 @@ export async function illuminateIngress(params: {
       ? `Shone in $${prepared.request.valueLock?.amount} → ${pixCredited} PIX to ${prepared.request.ownerLocalId} (self-custody). ${prepared.request.name} is in the light.`
       : `${prepared.request.name} (${prepared.request.kind}) is in the light at pixel #${tip.index}. Origin may die; mirrors hold.`;
 
-  return { continuity, state, pixCredited, summary, attestationJson };
+  return { continuity, state, pixCredited, summary, attestationJson, mldsaGateReceipt };
 }
 
 /** Presets people actually ask for. */

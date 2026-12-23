@@ -4,7 +4,7 @@ import {
   balanceOf,
   createGenesis,
   forgePersonalSource,
-  generateLightKeypair,
+  generatePixelKeypair,
   illuminateIngress,
   ingressApplication,
   ingressDomain,
@@ -21,7 +21,7 @@ import {
 export function WorldlightPanel() {
   const thesis = worldlightThesis();
   const [you, setYou] = useState<PersonalSource | null>(null);
-  const [vault, setVault] = useState<Awaited<ReturnType<typeof generateLightKeypair>> | null>(null);
+  const [vault, setVault] = useState<Awaited<ReturnType<typeof generatePixelKeypair>> | null>(null);
   const [state, setState] = useState<PixelChainState | null>(null);
   const [rail, setRail] = useState<LocalUsdcRail | null>(null);
   const [feeder, setFeeder] = useState<FeederState | null>(null);
@@ -34,7 +34,7 @@ export function WorldlightPanel() {
     let cancelled = false;
     (async () => {
       const person = await forgePersonalSource("you");
-      const bridgeVault = await generateLightKeypair();
+      const bridgeVault = await generatePixelKeypair("PIX-ML-DSA-65");
       const genesis = await createGenesis(bridgeVault);
       const localRail = LockFeeder.createRail();
       LockFeeder.mintUsdc(localRail, "0xYouEOA", 100);
@@ -84,7 +84,10 @@ export function WorldlightPanel() {
       setLog(
         `USDC lock ${receipt.foreignRef}\n` +
           `raw ${receipt.amountRaw} · digest ${receipt.lockDigest.slice(0, 16)}…\n` +
-          `${res.summary}\nYour PIX: ${b}`,
+          `${res.summary}\nYour PIX: ${b}` +
+          (res.mldsaGateReceipt
+            ? `\nPixel ML-DSA gate commit ${res.mldsaGateReceipt.commit.slice(0, 16)}… (recompute offline; foreign lock stays a receipt)`
+            : ""),
       );
     } catch (e) {
       setLog(e instanceof Error ? e.message : "USDC feed failed");
@@ -122,7 +125,13 @@ export function WorldlightPanel() {
       setContinuity(res.continuity);
       const b = balanceOf(res.state, you.address);
       setBal(b);
-      setLog(`Bank wire ${receipt.foreignRef}\n` + `${res.summary}\nYour PIX: ${b}`);
+      setLog(
+        `Bank wire ${receipt.foreignRef}\n` +
+          `${res.summary}\nYour PIX: ${b}` +
+          (res.mldsaGateReceipt
+            ? `\nPixel ML-DSA gate commit ${res.mldsaGateReceipt.commit.slice(0, 16)}… (recompute offline; foreign lock stays a receipt)`
+            : ""),
+      );
     } catch (e) {
       setLog(e instanceof Error ? e.message : "wire feed failed");
     } finally {

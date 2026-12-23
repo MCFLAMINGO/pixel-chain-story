@@ -565,6 +565,7 @@ export class PixelLedgerNode {
     balance: number;
     summary: string;
     canvasId: string | null;
+    mldsaGateReceipt?: import("../lib/pixel/ula-mldsa").MldsaGateReceipt;
   }> {
     const enabled = process.env.PIXEL_BRIDGE_LAB === "1" || process.env.PIXEL_BRIDGE_LAB === "true";
     if (!enabled) {
@@ -614,6 +615,7 @@ export class PixelLedgerNode {
         balance: balanceOf(this.chain, params.ownerAddress),
         summary: res.summary,
         canvasId: snap.canvasId,
+        mldsaGateReceipt: res.mldsaGateReceipt,
       };
     });
   }
@@ -637,6 +639,7 @@ export class PixelLedgerNode {
     humanUsd: number;
     plane: "shared_tip";
     chainKey: string;
+    mldsaGateReceipt?: import("../lib/pixel/ula-mldsa").MldsaGateReceipt;
   }> {
     const { readEvmBridgeConfig, verifyUsdcLockTx, lockReceiptFromParsed } =
       await import("../lib/pixel/eth-usdc-lock");
@@ -711,6 +714,7 @@ export class PixelLedgerNode {
         humanUsd,
         plane: "shared_tip" as const,
         chainKey: cfg.chainKey,
+        mldsaGateReceipt: res.mldsaGateReceipt,
       };
     });
   }

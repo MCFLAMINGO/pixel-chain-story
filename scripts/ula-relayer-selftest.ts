@@ -11,7 +11,7 @@ import {
   balanceOf,
   createGenesis,
   forgePersonalSource,
-  generateLightKeypair,
+  generatePixelKeypair,
   illuminateIngress,
 } from "../src/lib/pixel";
 
@@ -163,7 +163,7 @@ async function main() {
       contractAddress: lock,
     });
 
-    const vault = await generateLightKeypair();
+    const vault = await generatePixelKeypair("PIX-ML-DSA-65");
     let state = await createGenesis(vault);
     const feeder = LockFeeder.createState();
 

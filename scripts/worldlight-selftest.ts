@@ -7,8 +7,9 @@ import {
   balanceOf,
   createGenesis,
   forgePersonalSource,
-  generateLightKeypair,
+  generatePixelKeypair,
   illuminateIngress,
+  verifyMldsaGateReceiptOffline,
   ingressApplication,
   ingressDomain,
   ingressTreasury,
@@ -26,7 +27,7 @@ async function main() {
   console.log("");
 
   const you = await forgePersonalSource("you");
-  const vault = await generateLightKeypair();
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   let state = await createGenesis(vault);
 
   // $5 → PIX on your address
@@ -41,7 +42,10 @@ async function main() {
   state = res.state;
   const bal = balanceOf(state, you.source.address);
   if (bal !== 5) throw new Error(`expected 5 PIX, got ${bal}`);
-  console.log("▸ $5 →", bal, "PIX on Personal Source ✓");
+  if (!res.mldsaGateReceipt) throw new Error("value shine-in missing ML-DSA gate receipt");
+  const offline = verifyMldsaGateReceiptOffline(res.mldsaGateReceipt);
+  if (!offline.ok) throw new Error(`gate receipt offline: ${offline.reason}`);
+  console.log("▸ $5 →", bal, "PIX on Personal Source + ML-DSA gate receipt ✓");
 
   // mcflamingo.com — continuity, no PIX required
   const domain = await ingressDomain("https://mcflamingo.com", {

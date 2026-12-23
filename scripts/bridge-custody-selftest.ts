@@ -16,9 +16,12 @@ import {
   foreignVerifyIsReceiptOnly,
   forgePersonalSource,
   generateLightKeypair,
+  generatePixelKeypair,
   illuminateIngress,
   prepareIngress,
+  verifyAttestation,
   verifyEvmUlaPackage,
+  verifyMldsaGateReceiptOffline,
   type EvmOtsSignature,
   type EvmUlaPackage,
   type PreparedIngress,
@@ -46,7 +49,7 @@ async function main() {
   console.log("▸ axiom + thesis ✓");
 
   const you = await forgePersonalSource("vault-you");
-  const vault = await generateLightKeypair();
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   let state = await createGenesis(vault);
   const before = balanceOf(state, you.source.address);
 
@@ -166,7 +169,63 @@ async function main() {
   if (after !== before + 5) {
     throw new Error(`vault release want ${before + 5} got ${after}`);
   }
-  console.log("▸ LockFeeder + illuminateIngress → +5 PIX (vault) ✓");
+  if (!res.mldsaGateReceipt) {
+    throw new Error("PIX credit without ML-DSA gate binding must fail");
+  }
+  const bound = verifyMldsaGateReceiptOffline(res.mldsaGateReceipt);
+  if (!bound.ok) throw new Error(`gate binding: ${bound.reason}`);
+  console.log("▸ LockFeeder + illuminateIngress → +5 PIX + ML-DSA gate receipt ✓");
+
+  // Native attestation verify is still receipt-only — it must not move PIX.
+  if (!res.attestationJson) throw new Error("shine-in missing attestation");
+  const att = JSON.parse(res.attestationJson) as Parameters<typeof verifyAttestation>[0];
+  const native = await verifyAttestation(
+    att,
+    state.sequencers.map((s) => s.address),
+  );
+  if (!native.ok) throw new Error(native.reason ?? "native shine-in attestation failed");
+  if (balanceOf(state, you.source.address) !== after) {
+    throw new Error("native attestation verify moved Pixel balance — custody law broken");
+  }
+  console.log("▸ native attestation verify alone → Δbalance=0 ✓");
+
+  // (c2) Credit path with hash-OTS vault/sequencer must fail closed; balances stay put.
+  const otsVault = await generateLightKeypair();
+  const otsState = await createGenesis(otsVault);
+  const otsFeeder = LockFeeder.createState();
+  const otsRail = LockFeeder.createRail();
+  LockFeeder.mintUsdc(otsRail, "0xOtsLocker", 10);
+  const otsReceipt = await LockFeeder.lockUsdc({
+    rail: otsRail,
+    locker: "0xOtsLocker",
+    humanUsd: 5,
+    pixelRecipient: you.source.address,
+  });
+  const otsPrepared = await LockFeeder.feed({
+    receipt: otsReceipt,
+    ownerLocalId: "vault-you",
+    feeder: otsFeeder,
+    rail: otsRail,
+  });
+  const otsBefore = balanceOf(otsState, you.source.address);
+  let otsBlocked = false;
+  try {
+    await illuminateIngress({
+      prepared: otsPrepared,
+      state: otsState,
+      bridgeVault: otsVault,
+      sequencer: otsVault,
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!/PIX-ML-DSA-65/.test(msg)) throw e;
+    otsBlocked = true;
+  }
+  if (!otsBlocked) throw new Error("OTS vault credit must fail closed");
+  if (balanceOf(otsState, you.source.address) !== otsBefore) {
+    throw new Error("OTS shine-in moved Pixel balance");
+  }
+  console.log("▸ hash-OTS vault/sequencer cannot credit PIX ✓");
 
   // Sanity: prepareIngress without lock still can't forge credit through assert
   const domainPrep = await prepareIngress({

@@ -9,7 +9,7 @@ import {
   balanceOf,
   createGenesis,
   forgePersonalSource,
-  generateLightKeypair,
+  generatePixelKeypair,
   lockLeadThesis,
   proveIlluminatedCell,
   verifyChain,
@@ -24,7 +24,7 @@ async function main() {
   console.log("▸ thesis ✓");
 
   const you = await forgePersonalSource("you");
-  const vault = await generateLightKeypair();
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   let state = await createGenesis(vault);
   const feeder = LockFeeder.createState();
 
@@ -53,6 +53,7 @@ async function main() {
   state = lead.state;
 
   if (balanceOf(state, you.source.address) !== 7) throw new Error("shine-in bal");
+  if (!lead.mldsaGateReceipt) throw new Error("lead shine-in missing ML-DSA gate receipt");
   if (!lead.shineReference.includes(receipt.lockDigest.slice(0, 16))) {
     throw new Error("lockDigest not in tip tx reference");
   }
