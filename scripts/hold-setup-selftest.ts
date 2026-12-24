@@ -54,15 +54,16 @@ check(
 
 check(route.includes('createFileRoute("/hold")'), "/hold route exists");
 check(route.includes("/wallet"), "/hold links wallet");
-check(route.includes("bun run hold"), "/hold tells people how to start");
+check(route.includes("hold-setup.zip"), "/hold offers the first-open download");
 check(route.includes("CROWNED_GENESIS_PREFIX"), "/hold shows genesis prefix");
 check(/check themselves/i.test(route), "/hold honest holder copy");
 check(/does not pay PIX/i.test(route), "/hold does not invent a payout");
 check(!/pixel init/i.test(route), "/hold does not offer init");
 
-check(/bun run hold/.test(note), "friend note points at bun run hold");
+check(/download/i.test(note), "friend note points at the download");
 check(/Open/.test(note) && /Seal the key/.test(note), "friend note points at buttons");
 check(!/pixel -- join/.test(note), "friend note is buttons, not a command list");
+check(!/git clone/i.test(note), "friend note does not ask for git clone");
 
 check(doors.includes('to: "/hold"'), "/doors links hold setup");
 check(billboard.includes('"/hold"'), "home nav links hold setup");

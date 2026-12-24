@@ -18,9 +18,9 @@ Phone (everyone):
 4. Tip must show genesis starting with: f1d193f62d54e982
    Public tip: https://pixel-tip-production.up.railway.app
 
-Laptop (hold a verified copy — buttons, not a command list):
-  bun install
-  bun run hold
+Laptop (hold a verified copy — download, then buttons):
+  Open the site → /hold → Download Hold Pixel
+  Open the pack → press the starter
   Press: Open → Join the public tip → Check every pixel → Seal the key → Done
   Read genesis back: f1d193f62d54e982
 
@@ -60,8 +60,8 @@ Friend note: docs/demos/friend-hold.md
 
 ## What friends should feel
 
-| Who           | Door                                |
-| ------------- | ----------------------------------- |
-| Phone         | `/wallet` — Hold · Send · Bridge    |
-| Laptop friend | `bun run hold` — buttons on `/hold` |
-| Nobody        | a new Earth                         |
+| Who           | Door                                        |
+| ------------- | ------------------------------------------- |
+| Phone         | `/wallet` — Hold · Send · Bridge            |
+| Laptop friend | `/hold` — Download Hold Pixel, then buttons |
+| Nobody        | a new Earth                                 |

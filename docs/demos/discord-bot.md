@@ -2,11 +2,11 @@
 
 Thin Discord surface for friends. **Not** a wallet. **Not** a second Earth.
 
-| Command         | Does                                                                       |
-| --------------- | -------------------------------------------------------------------------- |
-| `/pixel join`   | Friend pack (phone `/wallet`, laptop `bun run hold` buttons, never `init`) |
-| `/pixel tip`    | Live public tip `/health` — crowned genesis `f1d193…`                      |
-| `/pixel wallet` | Link to site `/wallet`                                                     |
+| Command         | Does                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| `/pixel join`   | Friend pack (phone `/wallet`, laptop Download Hold Pixel from `/hold`) |
+| `/pixel tip`    | Live public tip `/health` — crowned genesis `f1d193…`                  |
+| `/pixel wallet` | Link to site `/wallet`                                                 |
 
 ---
 
