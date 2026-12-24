@@ -34,18 +34,17 @@ Phone (everyone):
 4. Tip must show genesis starting with: ${CROWNED_GENESIS_PREFIX}
    Public tip: ${TIP}
 
-Laptop / always-on friend (Second Satoshi — not phone):
+Laptop (hold a verified copy — buttons):
   bun install
-  bun run pixel -- join --peer ${TIP} --datadir ./data/friend --require-crowned
-  bun run pixel -- node --datadir ./data/friend --rpc 8546 --gossip 9002
-
-Confirm after join:
-  genesis starts with ${CROWNED_GENESIS_PREFIX}
+  bun run hold
+  Press: Open → Join the public tip → Check every pixel → Seal the key → Done
+  Read genesis back: ${CROWNED_GENESIS_PREFIX}
   networkId ${CROWNED_NETWORK_ID}
+  Site door: ${SITE}/hold
 
 NEVER run: pixel init
 That forges a private notebook, not Pixel.
-Phone = wallet only. Laptop = joined node.`;
+Phone = wallet only. Laptop = buttons.`;
 
 type TipHealth = {
   ok?: boolean;

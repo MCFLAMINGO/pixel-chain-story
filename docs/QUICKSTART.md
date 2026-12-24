@@ -12,14 +12,23 @@
 
 Discord paste: [`demos/friend-invite.md`](./demos/friend-invite.md) · bot: [`demos/discord-bot.md`](./demos/discord-bot.md)
 
-## B. Friend node (laptop / VPS) — witness
+## B. Friend hold (laptop) — buttons
+
+Open the folder, then press buttons. Friend note: [`demos/friend-hold.md`](./demos/friend-hold.md) · site [`/hold`](/hold).
 
 ```bash
 git clone https://github.com/MCFLAMINGO/pixel-chain-story
 cd pixel-chain-story
 bun install
-bun run pixel -- join --peer https://pixel-tip-production.up.railway.app --datadir ./data/friend --require-crowned
-bun run pixel -- node --datadir ./data/friend --rpc 8546 --gossip 9002
+bun run hold
+```
+
+Screens: Open → Join the public tip → Check every pixel → Seal the key → Done. Confirm genesis starts with **`f1d193f62d54e982`**.
+
+A later always-on node (optional, still not producing):
+
+```bash
+bun run pixel -- node --datadir ./pixel-data --rpc 8546 --gossip 9002
 ```
 
 A joining node **follows and verifies**; it does not take turns producing pixels.

@@ -56,6 +56,7 @@ Truth badges: `pix_protocolInfo.gates` and `.quantum`. Match every public senten
 | --------------------------- | ------------------------------------------------------------------------ |
 | `/doors`                    | Every entrance illuminated — on / for / into + people + seeds            |
 | `/wallet`                   | People wallet — pay face + tip balance + pay on tip (vault never shown)  |
+| `/hold`                     | Front door — phone wallet, laptop buttons to hold a verified copy        |
 | `/`                         | Live field (lab light vs public tip when rpc set)                        |
 | `/lab`                      | Kindling / Worldlight builders                                           |
 | `/shine`                    | Non-tech Continuity front door (brand → Shine in)                        |

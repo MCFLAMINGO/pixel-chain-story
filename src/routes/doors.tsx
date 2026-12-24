@@ -54,9 +54,15 @@ const BUILDER_DOORS = [
 const PEOPLE_DOORS = [
   {
     title: "Hold a wallet",
-    line: "Personal Source on your device — pay face only, no CLI init.",
+    line: "Personal Source on your device — pay face only. Phone path for hold and send.",
     to: "/wallet" as const,
     cta: "Wallet",
+  },
+  {
+    title: "Hold a verified copy",
+    line: "Laptop buttons — join the one public tip, check every pixel, seal the key. A copy you can check yourself.",
+    to: "/hold" as const,
+    cta: "Hold setup",
   },
   {
     title: "See the picture",

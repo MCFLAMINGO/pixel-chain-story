@@ -11,7 +11,8 @@ async function main() {
   if (!FRIEND_PACK.includes(CROWNED_GENESIS_PREFIX)) throw new Error("pack genesis");
   if (!FRIEND_PACK.includes("NEVER run: pixel init")) throw new Error("pack refuse init");
   if (!FRIEND_PACK.includes("/wallet")) throw new Error("pack wallet");
-  if (!FRIEND_PACK.includes("--require-crowned")) throw new Error("pack join");
+  if (!FRIEND_PACK.includes("bun run hold")) throw new Error("pack hold buttons");
+  if (!FRIEND_PACK.includes("/hold")) throw new Error("pack hold door");
   console.log("▸ friend pack ✓");
 
   const join = await handlePixelCommand("join");

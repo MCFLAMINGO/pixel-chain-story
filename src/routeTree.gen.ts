@@ -15,6 +15,7 @@ import { Route as ShineRouteImport } from './routes/shine'
 import { Route as MirrorRouteImport } from './routes/mirror'
 import { Route as McflamingoRouteImport } from './routes/mcflamingo'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as HoldRouteImport } from './routes/hold'
 import { Route as DoorsRouteImport } from './routes/doors'
 import { Route as ContinuityRouteImport } from './routes/continuity'
 import { Route as BuildRouteImport } from './routes/build'
@@ -51,6 +52,11 @@ const McflamingoRoute = McflamingoRouteImport.update({
 const LabRoute = LabRouteImport.update({
   id: '/lab',
   path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HoldRoute = HoldRouteImport.update({
+  id: '/hold',
+  path: '/hold',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DoorsRoute = DoorsRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
   '/doors': typeof DoorsRoute
+  '/hold': typeof HoldRoute
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
   '/doors': typeof DoorsRoute
+  '/hold': typeof HoldRoute
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
   '/doors': typeof DoorsRoute
+  '/hold': typeof HoldRoute
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/build'
     | '/continuity'
     | '/doors'
+    | '/hold'
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/build'
     | '/continuity'
     | '/doors'
+    | '/hold'
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/build'
     | '/continuity'
     | '/doors'
+    | '/hold'
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   BuildRoute: typeof BuildRoute
   ContinuityRoute: typeof ContinuityRoute
   DoorsRoute: typeof DoorsRoute
+  HoldRoute: typeof HoldRoute
   LabRoute: typeof LabRoute
   McflamingoRoute: typeof McflamingoRoute
   MirrorRoute: typeof MirrorRoute
@@ -241,6 +254,13 @@ declare module '@tanstack/react-router' {
       path: '/lab'
       fullPath: '/lab'
       preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hold': {
+      id: '/hold'
+      path: '/hold'
+      fullPath: '/hold'
+      preLoaderRoute: typeof HoldRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/doors': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuildRoute: BuildRoute,
   ContinuityRoute: ContinuityRoute,
   DoorsRoute: DoorsRoute,
+  HoldRoute: HoldRoute,
   LabRoute: LabRoute,
   McflamingoRoute: McflamingoRoute,
   MirrorRoute: MirrorRoute,
