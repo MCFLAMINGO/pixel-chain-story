@@ -4,6 +4,7 @@
  *
  *   bun run people:verify              # offline fixture (air-gap safe)
  *   bun run people:verify -- --live    # live tip + optional eth_call anchors
+ *   bun run people:verify -- --quantum # same as people:verify-quantum
  *
  * Phones stay on /wallet. This is the laptop/USB analogue of "I checked it myself."
  * It never asks for a Railway account, never runs membership, never sequences.
@@ -16,6 +17,21 @@ import { CROWNED_GENESIS_PREFIX, CROWNED_NETWORK_ID } from "../src/lib/pixel/cro
 
 const ROOT = join(import.meta.dir, "..");
 const live = process.argv.includes("--live");
+const quantum = process.argv.includes("--quantum");
+
+if (quantum) {
+  const q = spawn({
+    cmd: [
+      "bun",
+      "scripts/people-verify-quantum.ts",
+      ...process.argv.slice(2).filter((a) => a !== "--quantum"),
+    ],
+    cwd: ROOT,
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  process.exit((await q.exited) ?? 1);
+}
 
 console.log("Pixel — people verify");
 console.log("─────────────────────");
@@ -42,5 +58,6 @@ const code = await proc.exited;
 if (code !== 0) process.exit(code ?? 1);
 
 console.log("\nNext (optional, still not sequencing):");
+console.log("  bun run people:verify-quantum");
 console.log("  bun run pixel -- join --public-tip --datadir ./pixel-data --require-crowned");
 console.log("  # read genesis prefix back over a second channel");

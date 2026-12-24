@@ -7,21 +7,23 @@ Frozen with: [`THREAT-MODEL.md`](./THREAT-MODEL.md) **v1.1** · evidence dates v
 
 ## Scope (in)
 
-| Surface                     | Path                                                                             | Why                              |
-| --------------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
-| Hash-OTS + leaf single-use  | `src/lib/pixel/crypto.ts`, `chain.ts` (`usedOtsLeaves`)                          | Spend / PoLS forgery if broken   |
-| ML-DSA-65 scheme surface    | `src/lib/pixel/scheme.ts` (`signPixel` / `verifyPixel`)                          | Default wallet / node birth      |
-| Frozen quantum vectors      | `src/lib/pixel/vectors/quantum-v1.json`                                          | Drift / regression               |
-| Tip accept path             | `acceptBlock` in `src/lib/pixel/chain.ts` (docs historically said `acceptPixel`) | Peer can poison tip              |
-| ULA EVM twin                | `contracts/ULAVerifier.sol`, `src/lib/pixel/ula-evm.ts`                          | Foreign receipt forgery          |
-| ULA ML-DSA off-chain + gate | `src/lib/pixel/ula-mldsa.ts`, `contracts/ULAOffchainMldsaGate.sol`               | PQ birth ↔ foreign receipt story |
-| Bridge custody inversion    | `bridge-custody.ts`                                                              | Foreign verify ≠ vault release   |
-| **Sequencer membership**    | `src/lib/pixel/membership.ts`, `electableAt` in `chain.ts`                       | Who may produce a pixel at all   |
-| **Signature eras**          | `src/lib/pixel/sig-era.ts`, `legacy-sig.ts`                                      | Two rule sets; downgrade risk    |
-| **Mempool admission**       | `src/lib/pixel/mempool.ts`                                                       | Public unauthenticated door      |
-| **Gossip wire parsing**     | `src/lib/pixel/wire-schema.ts`, `node/gossip-bun.ts`                             | Peer-facing parse surface        |
-| **Bounds**                  | `src/lib/pixel/limits.ts`, `rate-limit.ts`                                       | Resource exhaustion              |
-| **Node key at rest**        | `src/node/key-seal.ts`, `node/store.ts`                                          | The key that signs every block   |
+| Surface                     | Path                                                                             | Why                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Hash-OTS + leaf single-use  | `src/lib/pixel/crypto.ts`, `chain.ts` (`usedOtsLeaves`)                          | Spend / PoLS forgery if broken                                                |
+| ML-DSA-65 scheme surface    | `src/lib/pixel/scheme.ts` (`signPixel` / `verifyPixel`)                          | Default wallet / node birth                                                   |
+| Frozen quantum vectors      | `src/lib/pixel/vectors/quantum-v1.json`                                          | Drift / regression                                                            |
+| Tip accept path             | `acceptBlock` in `src/lib/pixel/chain.ts` (docs historically said `acceptPixel`) | Peer can poison tip                                                           |
+| ULA EVM twin                | `contracts/ULAVerifier.sol`, `src/lib/pixel/ula-evm.ts`                          | Foreign receipt forgery                                                       |
+| ULA ML-DSA off-chain + gate | `src/lib/pixel/ula-mldsa.ts`, `contracts/ULAOffchainMldsaGate.sol`               | PQ birth ↔ foreign receipt story                                              |
+| Bridge custody inversion    | `src/lib/pixel/bridge-custody.ts`                                                | Foreign verify ≠ vault release                                                |
+| Self-custody                | `src/lib/pixel/custody.ts`                                                       | People hold their own Source                                                  |
+| **PQ transport sessions**   | `src/lib/pixel/transport-kem.ts`, `src/node/gossip-bun.ts`                       | ML-KEM session establish, AEAD framing, plaintext refusal when sealed-default |
+| **Sequencer membership**    | `src/lib/pixel/membership.ts`, `electableAt` in `chain.ts`                       | Who may produce a pixel at all                                                |
+| **Signature eras**          | `src/lib/pixel/sig-era.ts`, `legacy-sig.ts`                                      | Two rule sets; downgrade risk                                                 |
+| **Mempool admission**       | `src/lib/pixel/mempool.ts`                                                       | Public unauthenticated door                                                   |
+| **Gossip wire parsing**     | `src/lib/pixel/wire-schema.ts`, `node/gossip-bun.ts`                             | Peer-facing parse surface                                                     |
+| **Bounds**                  | `src/lib/pixel/limits.ts`, `rate-limit.ts`                                       | Resource exhaustion                                                           |
+| **Node key at rest**        | `src/node/key-seal.ts`, `node/store.ts`                                          | The key that signs every block                                                |
 
 ### Findings this package should be read against
 
@@ -47,7 +49,8 @@ therefore where it is most worth looking again. Each has a permanent regression 
 
 - Full BFT / ≥7 operator live set (Gate G)
 - Public testnet bridge links (Gate E remainder)
-- Live multi-host sealed-mesh operational proof (default sealed gossip is in-repo CI; transport session crypto still out of this package scope — see `transport-kem.ts` / QUANTUM.md)
+- Live multi-host sealed-mesh operational proof (ops; default sealed gossip is in-repo CI)
+- TLS / wss replacement (non-goal — lab sealed gossip is not a TLS replacement)
 - Continuity merchant UX / DNS automation
 - ZK / full on-chain Dilithium verify (gas-impractical; see [`ULA-MLDSA.md`](./ULA-MLDSA.md))
 
@@ -61,8 +64,12 @@ bun run test:vectors
 bun run test:ula
 bun run test:ula-mldsa
 bun run test:bridge-custody
+bun run test:kem
+bun run test:kem-wire
 bun run test:light
 bun run test:audit-scope
+bun run test:claims-guard
+bun run people:verify-quantum
 bun run test:forge   # needs foundry
 bun run test:adversarial   # every audit scenario must be REJECTED
 bun run test:invariants    # monetary properties over random histories
@@ -114,6 +121,7 @@ eleven successful exploits.
 - [x] Weak `verifyLight` remains fail-closed
 - [x] Pre-audit pass fixed; adversarial + invariant suites gate CI (PIX-21)
 - [x] On-chain acceptance labelled as relayer trust, not verification (PIX-12/22)
+- [x] Transport ML-KEM sessions in package scope; TLS replacement remains a non-goal
 - [ ] External firm engaged — **open**
 - [ ] Criticals from external report fixed — **open**
 - [ ] Report link published here — **open**
@@ -129,4 +137,4 @@ _“Audited components (scoped).”_ Until then the honest line is:
 1. Prefer review of `@noble/post-quantum` **integration** (domain separation, key persistence, OTS cursor) over re-auditing NIST algorithms from scratch.
 2. `acceptBlock` + OTS reuse set + electable-bound PoLS are consensus-critical.
 3. ULA: distinguish **keccak-OTS on-chain twin** from **ML-DSA off-chain + commit gate** — do not conflate.
-4. Transport ML-KEM is out of ledger safety scope unless gossip encryption is enabled in production.
+4. Transport: review ML-KEM session establish, AEAD framing, and plaintext refusal when sealed-default. TLS / wss replacement is a non-goal. Bootstrap cleartext (`kem_session` + first kem pk advertise) is documented residual, not claimed away.

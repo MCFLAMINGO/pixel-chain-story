@@ -77,4 +77,4 @@ bun install && bun run test:all
 - Not "audited" until AUDIT.md has a public report link
 - Continuity till chaos drill = lab journal until Gate J; booth Pay with Pixel settles real UTXOs in-browser (not Popmenu webhook / DNS)
 - Not a permissionless sequencer set / not host-free tip — see DURABILITY.md grades
-- People verify without permission: `bun run people:verify` (offline) · vectors: docs/VECTORS.md
+- People verify without permission: `bun run people:verify` (offline) · quantum claim: `bun run people:verify-quantum` · vectors: docs/VECTORS.md · recipe: docs/demos/verify-quantum.md

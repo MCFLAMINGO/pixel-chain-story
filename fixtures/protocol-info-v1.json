@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "method": "pix_protocolInfo",
+  "note": "Frozen pix_protocolInfo badges (gates + quantum + transport). Curl a tip, then compare. Product default is sealed gossip. Not a TLS replacement. Not an audit report.",
+  "gates": ["A", "B", "C", "D", "E", "F"],
+  "quantum": {
+    "priority": "critical",
+    "shipped": ["PIX-HASH-OTS-128", "PIX-ML-DSA-65"],
+    "preferredProduction": "PIX-ML-DSA-65",
+    "defaultScheme": "PIX-ML-DSA-65",
+    "claim": "PQ signatures available now: NIST ML-DSA-65 is the default birth of a node; hash-OTS retained for constrained/optical paths. Classical ECC/ECDSA is not used.",
+    "gaps": [
+      "Full on-chain Dilithium verify deferred (gas); lab uses off-chain ML-DSA + ULAOffchainMldsaGate commit — see docs/ULA-MLDSA.md",
+      "External audit pending — docs/AUDIT.md status PREPARING (Gate I)",
+      "Default sealed gossip (ML-KEM-768); plaintext escape PIXEL_TRANSPORT_PLAINTEXT=1 / PIXEL_TRANSPORT_KEM=0 (lab, not TLS)"
+    ]
+  },
+  "transport": {
+    "shipped": true,
+    "kem": "PIX-ML-KEM-768",
+    "aead": "XChaCha20-Poly1305",
+    "defaultMesh": "sealed",
+    "optInEnv": "PIXEL_TRANSPORT_KEM",
+    "plaintextEscapeEnv": "PIXEL_TRANSPORT_PLAINTEXT",
+    "wireOptIn": true,
+    "claim": "Default sealed lab ML-KEM-768 gossip (AEAD after kem_session); not a TLS/wss replacement. Bootstrap cleartext: kem_session + first kem pk advertise.",
+    "gaps": [
+      "Bootstrap cleartext remains: kem_session + first hello kemPublicKey advertise (tip may appear in that bootstrap hello)",
+      "Default sealed wire active — still lab; no production TLS/wss / quantum-proof mesh claim",
+      "No production TLS/wss replacement claim",
+      "Published live multi-host sealed-mesh proof still thin"
+    ]
+  }
+}

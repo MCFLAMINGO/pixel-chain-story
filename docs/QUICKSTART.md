@@ -79,6 +79,14 @@ VITE_PIXEL_RPC=http://127.0.0.1:8545 bun run dev
 bun run test:all
 ```
 
+People check the quantum claim without becoming an operator:
+
+```bash
+bun run people:verify-quantum
+```
+
+Recipe: [`demos/verify-quantum.md`](./demos/verify-quantum.md).
+
 ## Forbidden for friends
 
 ```bash
