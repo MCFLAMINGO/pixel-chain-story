@@ -15,7 +15,8 @@ Full playbook: [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
 bun install
 bun run people:verify          # offline — check the crowned picture yourself
 bun run people:verify-quantum  # offline — recompute the quantum claim yourself
-bun run dev                    # /wallet = phone hold · /doors · / = live field
+bun run hold                   # laptop buttons — hold a verified copy
+bun run dev                    # /wallet = phone hold · /hold · /doors · / = live field
 # People: open /wallet (Add to Home Screen). Tip: VITE_PIXEL_RPC=…
 bun run test:all
 ```

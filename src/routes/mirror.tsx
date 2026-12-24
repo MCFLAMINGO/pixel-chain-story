@@ -65,7 +65,10 @@ function MirrorHostPage() {
         </div>
 
         <div className="shine-fade mt-10 flex flex-wrap gap-3" style={{ animationDelay: "260ms" }}>
-          <a className="continuity-btn" href="/mirror-host.zip" download>
+          <Link to="/hold" className="continuity-btn inline-flex">
+            Hold with buttons
+          </Link>
+          <a className="continuity-btn-ghost" href="/mirror-host.zip" download>
             Download pack
           </a>
           <a className="continuity-btn-ghost" href="/mirror-host/OPEN-ME.html">

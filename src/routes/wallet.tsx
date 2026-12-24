@@ -353,13 +353,21 @@ function WalletPage() {
             </p>
             <h1 className="font-display mt-1 text-3xl font-bold tracking-tight">Wallet</h1>
           </div>
-          <Link
-            to="/"
-            search={w.rpc ? { rpc: w.rpc } : {}}
-            className="font-pixel mt-1 text-[10px] tracking-[0.2em] text-white/45 uppercase underline-offset-4 hover:text-emerald-300 hover:underline"
-          >
-            Field
-          </Link>
+          <div className="flex flex-col items-end gap-1">
+            <Link
+              to="/"
+              search={w.rpc ? { rpc: w.rpc } : {}}
+              className="font-pixel mt-1 text-[10px] tracking-[0.2em] text-white/45 uppercase underline-offset-4 hover:text-emerald-300 hover:underline"
+            >
+              Field
+            </Link>
+            <Link
+              to="/hold"
+              className="font-pixel text-[10px] tracking-[0.2em] text-white/45 uppercase underline-offset-4 hover:text-emerald-300 hover:underline"
+            >
+              Laptop copy
+            </Link>
+          </div>
         </header>
 
         {installHint ? (

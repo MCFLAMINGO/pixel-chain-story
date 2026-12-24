@@ -40,3 +40,4 @@ contracts/cosmwasm/ula-verifier/target
 *.sln
 *.sw?
 data/
+pixel-data/

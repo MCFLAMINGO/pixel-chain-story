@@ -57,6 +57,7 @@ Regular users need a **phone wallet** and a **felt connection to the main public
 | Door                | What you do                                          | Route / doc                                                      |
 | ------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | **Wallet**          | Hold a Personal Source — pay face, tip balance, pay  | `/wallet` (+ `?rpc=` / [`CANONICAL-TIP.md`](./CANONICAL-TIP.md)) |
+| **Hold a copy**     | Laptop buttons — join, check, seal the one genesis   | `/hold` · [`demos/friend-hold.md`](./demos/friend-hold.md)       |
 | **See the picture** | Live field (public tip via rpc; else lab light)      | `/`                                                              |
 | **Shine in**        | Keep a brand/site reachable in the Continuity map    | `/shine`                                                         |
 | **Pay with Pixel**  | Settle at a Continuity booth when it matters         | `/continuity/booth/$domain`                                      |

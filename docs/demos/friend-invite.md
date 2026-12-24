@@ -18,18 +18,14 @@ Phone (everyone):
 4. Tip must show genesis starting with: f1d193f62d54e982
    Public tip: https://pixel-tip-production.up.railway.app
 
-Laptop / always-on friend (Second Satoshi — not phone):
+Laptop (hold a verified copy — buttons, not a command list):
   bun install
-  bun run pixel -- join --peer https://pixel-tip-production.up.railway.app --datadir ./data/friend --require-crowned
-  bun run pixel -- node --datadir ./data/friend --rpc 8546 --gossip 9002
+  bun run hold
+  Press: Open → Join the public tip → Check every pixel → Seal the key → Done
+  Read genesis back: f1d193f62d54e982
 
-Confirm after join:
-  genesis starts with f1d193f62d54e982
-  networkId 20553
-
-NEVER run: pixel init
-That forges a private notebook, not Pixel.
-Phone = wallet only. Laptop = joined node.
+Phone = wallet only. Laptop = buttons. Never a new Earth.
+Friend note: docs/demos/friend-hold.md
 ```
 
 ---
@@ -37,17 +33,21 @@ Phone = wallet only. Laptop = joined node.
 ## Operator checklist (you)
 
 1. Lovable / site build env:
+
    ```
    VITE_PIXEL_RPC=https://pixel-tip-production.up.railway.app
    VITE_REQUIRE_PUBLIC_TIP=1
    ```
+
    (Repo also defaults `/wallet` to the public tip if env is missing.)
 
 2. Railway tip (`pixel-tip`):
+
    ```
    PIXEL_BRIDGE_LAB=1
    PIXEL_FAUCET=1
    ```
+
    Volume at `/data/pixel` — do not wipe (new Earth).
 
 3. Smoke:
@@ -60,8 +60,8 @@ Phone = wallet only. Laptop = joined node.
 
 ## What friends should feel
 
-| Who | Door |
-| --- | --- |
-| Phone | `/wallet` — Hold · Send · Bridge |
-| Always-on friend | `join` crowned tip → `node` |
-| Nobody | `pixel init` |
+| Who           | Door                                |
+| ------------- | ----------------------------------- |
+| Phone         | `/wallet` — Hold · Send · Bridge    |
+| Laptop friend | `bun run hold` — buttons on `/hold` |
+| Nobody        | a new Earth                         |

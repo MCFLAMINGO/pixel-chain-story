@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PIXEL — hold a verified copy</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --bg0: #0c1210;
+        --bg1: #15201a;
+        --ink: #e8f0ea;
+        --mute: #8fa094;
+        --accent: #3dcf7a;
+        --warn: #d4a574;
+        --danger: #e07a6a;
+        --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --font-ui: "Avenir Next", "Segoe UI", sans-serif;
+        --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 700px at 15% -10%, #1b3a2a 0%, transparent 55%),
+          radial-gradient(900px 500px at 90% 10%, #243528 0%, transparent 50%),
+          linear-gradient(165deg, var(--bg0), var(--bg1) 55%, #0a0f0d);
+        font-family: var(--font-display);
+      }
+      main {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 3rem 1.4rem 3.5rem;
+      }
+      .brand {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 0.7rem;
+        margin: 1.1rem 0 0;
+        padding: 0;
+        list-style: none;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .steps .on {
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0.9rem 0 0;
+        font-size: clamp(2.1rem, 7vw, 3rem);
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        margin: 0.9rem 0 0;
+        font-size: 1.12rem;
+        line-height: 1.45;
+        color: var(--mute);
+      }
+      .pin {
+        margin-top: 1.35rem;
+        padding: 0.9rem 1rem;
+        border-left: 3px solid var(--accent);
+        background: rgba(61, 207, 122, 0.06);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.55;
+      }
+      .pin strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      label {
+        display: block;
+        margin-top: 1.15rem;
+        font-family: var(--font-ui);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      input {
+        display: block;
+        width: 100%;
+        margin-top: 0.45rem;
+        padding: 0.85rem 0.9rem;
+        border: 1px solid rgba(232, 240, 234, 0.16);
+        background: rgba(12, 18, 16, 0.7);
+        color: var(--ink);
+        font-family: var(--font-ui);
+        font-size: 1rem;
+      }
+      .primary {
+        display: block;
+        width: 100%;
+        margin-top: 1.6rem;
+        padding: 1.05rem 1.1rem;
+        border: 0;
+        background: var(--accent);
+        color: #0c1210;
+        font-family: var(--font-ui);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .primary:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .status,
+      .error,
+      .under {
+        margin-top: 1rem;
+        font-family: var(--font-ui);
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      .status {
+        color: var(--mute);
+      }
+      .error {
+        color: var(--danger);
+      }
+      .under {
+        color: rgba(143, 160, 148, 0.75);
+        font-size: 0.78rem;
+      }
+      .screen[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">Pixel · one Earth</p>
+      <ol class="steps" id="steps">
+        <li data-step="open">Open</li>
+        <li data-step="join">Join</li>
+        <li data-step="check">Check</li>
+        <li data-step="seal">Seal</li>
+        <li data-step="done">Done</li>
+      </ol>
+
+      <section class="screen" data-screen="open">
+        <h1>Open</h1>
+        <p class="lead">
+          Hold a verified copy of Pixel on this laptop. Press the buttons. Your folder stays yours.
+        </p>
+        <p class="lead">
+          Today a holder gets a copy they can check themselves. The history is harder to lose
+          because more than one person holds it. Joining does not pay PIX.
+        </p>
+        <div class="pin">
+          Read this genesis back:<br />
+          <strong id="open-prefix">f1d193f62d54e982</strong>
+        </div>
+        <button class="primary" type="button" data-action="open">Open</button>
+      </section>
+
+      <section class="screen" data-screen="join" hidden>
+        <h1>Join the public tip</h1>
+        <p class="lead">
+          Pull the one public picture into your folder. This joins the crowned Earth. It does not
+          start a new one.
+        </p>
+        <div class="pin">
+          Confirm genesis starts with<br />
+          <strong>f1d193f62d54e982</strong>
+        </div>
+        <button class="primary" type="button" data-action="join">Join the public tip</button>
+      </section>
+
+      <section class="screen" data-screen="check" hidden>
+        <h1>Check every pixel</h1>
+        <p class="lead">
+          Replay the picture yourself. You do not have to trust the person who invited you.
+        </p>
+        <div class="pin">
+          Genesis on this copy:<br />
+          <strong id="check-prefix">—</strong>
+        </div>
+        <button class="primary" type="button" data-action="check">Check every pixel</button>
+      </section>
+
+      <section class="screen" data-screen="seal" hidden>
+        <h1>Seal the key</h1>
+        <p class="lead">
+          Choose a passphrase of at least 12 characters. It seals the key that belongs to this
+          folder. Keep the passphrase; the setup does not store it.
+        </p>
+        <form id="seal-form">
+          <label>
+            Passphrase
+            <input id="passphrase" type="password" autocomplete="new-password" />
+          </label>
+          <label>
+            Confirm passphrase
+            <input id="passphrase2" type="password" autocomplete="new-password" />
+          </label>
+          <button class="primary" type="submit">Seal the key</button>
+        </form>
+      </section>
+
+      <section class="screen" data-screen="done" hidden>
+        <h1>Done</h1>
+        <p class="lead">
+          You hold a verified copy. Check the genesis with a friend on a second channel. Producing
+          pixels is a later invitation.
+        </p>
+        <div class="pin">
+          Read this genesis back:<br />
+          <strong id="done-prefix">—</strong>
+        </div>
+        <button class="primary" type="button" data-action="done">Done</button>
+      </section>
+
+      <p class="status" id="status" role="status"></p>
+      <p class="error" id="error" role="alert"></p>
+      <p class="under">Commands stay underneath. Phone hold and send stay on the wallet.</p>
+    </main>
+    <script>
+      const screens = ["open", "join", "check", "seal", "done"];
+      const statusEl = document.getElementById("status");
+      const errorEl = document.getElementById("error");
+
+      function show(step, data) {
+        for (const name of screens) {
+          const el = document.querySelector('[data-screen="' + name + '"]');
+          el.hidden = name !== step;
+        }
+        for (const li of document.querySelectorAll("#steps li")) {
+          li.classList.toggle("on", li.dataset.step === step);
+        }
+        const prefix = (data && data.genesisPrefix) || "f1d193f62d54e982";
+        const checkPrefix = document.getElementById("check-prefix");
+        const donePrefix = document.getElementById("done-prefix");
+        if (checkPrefix) checkPrefix.textContent = prefix;
+        if (donePrefix) donePrefix.textContent = prefix;
+        statusEl.textContent = (data && data.note) || "";
+        errorEl.textContent = (data && data.error) || "";
+      }
+
+      async function api(path, body) {
+        const res = await fetch(path, {
+          method: body ? "POST" : "GET",
+          headers: body ? { "content-type": "application/json" } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        return data;
+      }
+
+      async function refresh() {
+        const data = await api("/api/status");
+        show(data.step, data);
+        return data;
+      }
+
+      async function run(action, body) {
+        errorEl.textContent = "";
+        const btn =
+          action === "seal"
+            ? document.querySelector("#seal-form .primary")
+            : document.querySelector('[data-action="' + action + '"]');
+        if (btn) btn.disabled = true;
+        statusEl.textContent = "Working…";
+        try {
+          const data = await api("/api/" + action, body || {});
+          show(data.step, data);
+        } catch (err) {
+          errorEl.textContent = err instanceof Error ? err.message : String(err);
+          statusEl.textContent = "";
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.querySelector('[data-action="open"]').addEventListener("click", () => run("open"));
+      document.querySelector('[data-action="join"]').addEventListener("click", () => run("join"));
+      document.querySelector('[data-action="check"]').addEventListener("click", () => run("check"));
+      document.getElementById("seal-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const a = document.getElementById("passphrase").value;
+        const b = document.getElementById("passphrase2").value;
+        if (a !== b) {
+          errorEl.textContent = "Passphrases do not match.";
+          return;
+        }
+        run("seal", { passphrase: a });
+      });
+      document.querySelector('[data-action="done"]').addEventListener("click", () => {
+        statusEl.textContent = "You can close this window. Your folder still holds the copy.";
+      });
+
+      refresh().catch((err) => {
+        errorEl.textContent = err instanceof Error ? err.message : String(err);
+      });
+    </script>
+  </body>
+</html>
