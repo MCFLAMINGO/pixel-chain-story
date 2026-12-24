@@ -43,6 +43,7 @@ import {
 import { POLS_MAX_FUTURE_DRIFT_MS, POLS_MAX_SKIP, POLS_STALL_MS } from "../src/lib/pixel/pol";
 import { MEMBERSHIP_ACTIVATION_DELAY } from "../src/lib/pixel/membership";
 import { LEGACY_SIG_ERA_END_HEIGHT } from "../src/lib/pixel/sig-era";
+import { CROWNED_LIT_CELLS_ERA_HEIGHT } from "../src/lib/pixel/lit-cell";
 import {
   MAX_BLOCK_TX_BYTES,
   MAX_BLOCK_TXS,
@@ -74,6 +75,7 @@ const EXPORTS: Record<string, number> = {
   POLS_MAX_FUTURE_DRIFT_MS,
   MEMBERSHIP_ACTIVATION_DELAY,
   LEGACY_SIG_ERA_END_HEIGHT,
+  CROWNED_LIT_CELLS_ERA_HEIGHT,
   MAX_BLOCK_TXS,
   MAX_BLOCK_TX_BYTES,
   MAX_METADATA_BYTES,

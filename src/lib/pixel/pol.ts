@@ -78,6 +78,12 @@ export interface LightProof {
    */
   spatialRoot: Hex;
   /**
+   * Authorship commitment over this pixel's lit cells (owner, meaning, lattice coord).
+   * Bound into the signed message when present; acceptBlock recomputes and rejects mismatch.
+   * Required by `litCellsRequiredAt` — crowned history below that era omits it.
+   */
+  litCellsRoot?: Hex;
+  /**
    * Digest over this pixel's sequencer membership records (T1.1).
    *
    * Absent when the pixel changes no membership, which keeps the signed message
@@ -154,6 +160,7 @@ export function polsMessage(
   waveDigest?: string,
   spatialRoot?: string,
   membershipDigest?: string,
+  litCellsRoot?: string,
 ): string {
   const el = electable && electable.length > 0 ? `|el=${electableCommitment(electable)}` : "";
   const field = `|field=${fieldDigest ?? ""}`;
@@ -163,7 +170,11 @@ export function polsMessage(
   // the message it would have signed before this field existed. Every light proof on
   // the crowned chain keeps verifying because of this one conditional.
   const membership = membershipDigest ? `|members=${membershipDigest}` : "";
-  return `pols|${sequence}|${prevHash}|${beacon}|${address}|skip=${skipCount}${el}${field}${wave}${spatial}${membership}`;
+  // Same technique: crowned pixels signed before the authorship era omit `|lit=`.
+  // Once the field is present it is part of the signed message — omitting it later
+  // is a different message, and accept refuses a required height that lacks it.
+  const lit = litCellsRoot ? `|lit=${litCellsRoot}` : "";
+  return `pols|${sequence}|${prevHash}|${beacon}|${address}|skip=${skipCount}${el}${field}${wave}${spatial}${membership}${lit}`;
 }
 
 export async function createLightProof(params: {
@@ -179,6 +190,8 @@ export async function createLightProof(params: {
   waveDigest: Hex;
   /** Sparse occupancy Merkle — required for tip picture (SPATIAL S3). */
   spatialRoot: Hex;
+  /** Authorship root — required on every newly produced pixel. */
+  litCellsRoot: Hex;
   /** Membership digest — omitted when this pixel changes no membership (T1.1). */
   membershipDigest?: Hex;
 }): Promise<LightProof> {
@@ -202,6 +215,10 @@ export async function createLightProof(params: {
   if (!spatialRoot) {
     throw new Error("spatialRoot required (illuminated picture)");
   }
+  const litCellsRoot = params.litCellsRoot;
+  if (!litCellsRoot) {
+    throw new Error("litCellsRoot required (whose cell lit)");
+  }
   const beacon = await opticalBeacon(params.sequence, params.prevHash);
   const message = polsMessage(
     params.sequence,
@@ -214,6 +231,7 @@ export async function createLightProof(params: {
     waveDigest,
     spatialRoot,
     params.membershipDigest,
+    litCellsRoot,
   );
   const signature = await signPixel(message, params.sequencer);
   const scheme = (params.sequencer.scheme ?? "PIX-HASH-OTS-128") as SchemeId;
@@ -231,6 +249,7 @@ export async function createLightProof(params: {
     fieldDigest,
     waveDigest,
     spatialRoot,
+    litCellsRoot,
     ...(params.membershipDigest ? { membershipDigest: params.membershipDigest } : {}),
   };
 }
@@ -296,6 +315,7 @@ export async function verifyLightProof(
     proof.waveDigest,
     proof.spatialRoot,
     proof.membershipDigest,
+    proof.litCellsRoot,
   );
   return verify(message, proof.signature, proof.sequencerPublicKey);
 }

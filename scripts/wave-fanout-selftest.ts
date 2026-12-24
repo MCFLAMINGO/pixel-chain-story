@@ -157,6 +157,7 @@ async function main() {
       fieldDigest: nodeTip.lightProof.fieldDigest,
       waveDigest: forgedWave,
       spatialRoot: nodeTip.lightProof.spatialRoot,
+      litCellsRoot: nodeTip.lightProof.litCellsRoot!,
     });
     const forgedTip: LedgerPixel = { ...nodeTip, lightProof: forgedProof };
     let rejected = false;

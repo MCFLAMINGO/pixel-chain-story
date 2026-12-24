@@ -32,6 +32,7 @@ import {
   type WaveHit,
 } from "./wave";
 import { assertSpatialRootMatch, buildSpatialPicture } from "./spatial-picture";
+import { assertLitCellsRootMatch, litCellsRequiredAt, pixelAuthorshipRoot } from "./lit-cell";
 import { opticalBeacon } from "./optical";
 import { assertUnderCap, lightReward, mintedThrough } from "./economics";
 import { MAX_BLOCK_TX_BYTES, MAX_BLOCK_TXS, MAX_METADATA_BYTES } from "./limits";
@@ -358,6 +359,11 @@ export async function createGenesis(
     transactions: [revealed],
   });
   const picture = await buildSpatialPicture([{ index: 0, illuminated: true, color }]);
+  const litRoot = await pixelAuthorshipRoot({
+    index: 0,
+    transactions: [revealed],
+    lightProof: { sequencerAddress: sequencer.address },
+  });
   const proof = await createLightProof({
     sequence: 0,
     prevHash,
@@ -366,6 +372,7 @@ export async function createGenesis(
     fieldDigest,
     waveDigest: waveField.waveDigest as Hex,
     spatialRoot: picture.spatialRoot,
+    litCellsRoot: litRoot,
   });
   if (proof.beacon !== beacon) throw new Error("genesis beacon drift");
   const genesis: LedgerPixel = {
@@ -1163,6 +1170,11 @@ export async function sequenceBlock(
     ...state.pixels,
     { index: nextIndex, illuminated: true, color },
   ]);
+  const litRoot = await pixelAuthorshipRoot({
+    index: nextIndex,
+    transactions: revealed,
+    lightProof: { sequencerAddress: localSequencer.address },
+  });
   const proof = await createLightProof({
     sequence,
     prevHash: tip.hash,
@@ -1172,6 +1184,7 @@ export async function sequenceBlock(
     fieldDigest,
     waveDigest: waveField.waveDigest as Hex,
     spatialRoot: picture.spatialRoot,
+    litCellsRoot: litRoot,
     membershipDigest: membershipDigestValue as Hex | undefined,
   });
   if (proof.beacon !== beacon) throw new Error("beacon drift");
@@ -1359,6 +1372,13 @@ export async function acceptBlock(
   // Sparse occupancy Merkle — recompute illuminated picture; reject tamper.
   const picture = await buildSpatialPicture([...state.pixels, block]);
   assertSpatialRootMatch(block.lightProof.spatialRoot, picture.spatialRoot, block.index);
+
+  // Whose cell lit — recompute authorship from the signed pixel; reject mismatch.
+  await assertLitCellsRootMatch({
+    claimed: block.lightProof.litCellsRoot,
+    pixel: block,
+    required: litCellsRequiredAt({ networkId: state.networkId, height: block.index }),
+  });
 
   // Authorization + monetary invariants (PIX-01/02/03) — same gate as produce.
   const applied = await validateAndApplyBlockTxs({
@@ -1644,6 +1664,11 @@ export async function verifyChain(state: PixelChainState): Promise<boolean> {
       assertWaveHitsBodyMatch(block.wave, replayWaveParams);
       const picture = await buildSpatialPicture(state.pixels.slice(0, i + 1));
       assertSpatialRootMatch(block.lightProof.spatialRoot, picture.spatialRoot, block.index);
+      await assertLitCellsRootMatch({
+        claimed: block.lightProof.litCellsRoot,
+        pixel: block,
+        required: litCellsRequiredAt({ networkId: state.networkId, height: block.index }),
+      });
     } catch {
       return false;
     }

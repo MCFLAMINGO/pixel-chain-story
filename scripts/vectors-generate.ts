@@ -158,7 +158,7 @@ export async function buildVectors(): Promise<Record<string, unknown>> {
   const lotteryAddrs = [alice.address, bob.address].sort();
   const beacon = await opticalBeacon(3, prevHash);
   const pols = {
-    note: "The lottery is argmin over sha512(pols-lottery|prevHash|sequence|address). polsMessage is the exact string signed; the optional segments (el=, members=) appear ONLY when their inputs are present, which is what keeps older proofs verifiable.",
+    note: "The lottery is argmin over sha512(pols-lottery|prevHash|sequence|address). polsMessage is the exact string signed; the optional segments (el=, members=, lit=) appear ONLY when their inputs are present, which is what keeps older proofs verifiable.",
     lotteryPreimage: `pols-lottery|${prevHash}|3|${alice.address}`,
     lotteryScore: sha512SyncHex(`pols-lottery|${prevHash}|3|${alice.address}`),
     electable: lotteryAddrs,
@@ -181,6 +181,7 @@ export async function buildVectors(): Promise<Record<string, unknown>> {
       "22".repeat(64),
       "33".repeat(64),
       "44".repeat(64),
+      "55".repeat(64),
     ),
   };
 
@@ -316,6 +317,7 @@ export async function buildVectors(): Promise<Record<string, unknown>> {
       fieldDigest: computeFieldDigest(tipField),
       waveDigest: waveField.waveDigest,
       spatialRoot: picture.spatialRoot,
+      litCellsRoot: sealed.lightProof.litCellsRoot,
       electableAtHeight1: electableAt(chain, 1),
     },
     chainVerifies: await verifyChain(chain),

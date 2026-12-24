@@ -13,6 +13,7 @@
 
 import { sha512Hex, type Hex } from "./crypto";
 import type { PrivacyLevel, Transaction } from "./transaction";
+import { chebyshev3, indexToLattice } from "./lattice";
 
 export interface PixelColor {
   r: number;
@@ -323,22 +324,18 @@ export async function composePixelColor(
 /**
  * Causal light cone at mint time — only prior pixels (stable for consensus).
  * Proximity does not exist in the dark; future pixels are not yet lit.
+ *
+ * Neighbors are prior pixels within lattice Chebyshev `radius` of the focus,
+ * using the same `indexToLattice` packing FieldWitness, the lead wave, and
+ * `spatialRoot` use. Verify of a stored pixel reuses the cone recorded at mint,
+ * so crowned history keeps the proximity it was colored with.
  */
 export function revealProximity(focusIndex: number, radius = 2): number[] {
   if (focusIndex <= 0) return [];
+  const focus = indexToLattice(focusIndex);
   const near: number[] = [];
-  for (let i = Math.max(0, focusIndex - radius); i < focusIndex; i++) {
-    near.push(i);
-  }
-  // Grid adjacency among already-lit prior pixels
-  const cols = Math.max(1, Math.ceil(Math.sqrt(focusIndex + 1)));
-  const fr = Math.floor(focusIndex / cols);
-  const fc = focusIndex % cols;
   for (let i = 0; i < focusIndex; i++) {
-    const ir = Math.floor(i / cols);
-    const ic = i % cols;
-    const gridDist = Math.abs(fr - ir) + Math.abs(fc - ic);
-    if (gridDist <= radius && !near.includes(i)) near.push(i);
+    if (chebyshev3(focus, indexToLattice(i)) <= radius) near.push(i);
   }
   return near;
 }

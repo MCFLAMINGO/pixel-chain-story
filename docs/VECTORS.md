@@ -59,11 +59,12 @@ consensus-bound, because it feeds colour composition and the block colour is rec
 accept. If you are looking for the place it is checked, it is there and not in the
 signature.
 
-**The optional PoLS segments are the compatibility mechanism.** `el=` and `members=` appear
+**The optional PoLS segments are the compatibility mechanism.** `el=`, `members=`, and `lit=` appear
 in the signed message _only_ when their inputs are present. A pixel that changes no
 membership signs exactly the message it would have signed before membership existed — which
-is why all 47 pixels of the crowned chain still verify after that field was added. Emitting
-an empty segment would fork the chain.
+is why all 47 pixels of the crowned chain still verify after that field was added. The same
+rule keeps crowned history readable after `litCellsRoot`: pixels below
+`CROWNED_LIT_CELLS_ERA_HEIGHT` omit `|lit=`. Emitting an empty segment would fork the chain.
 
 **Possession and authorization sign different messages over the same claim.** Different
 domain prefixes, so neither signature can stand in for the other. An earlier version of

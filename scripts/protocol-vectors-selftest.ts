@@ -123,6 +123,14 @@ check(
   "the full message carries `members=` when membership changes",
 );
 check(
+  committed.pols.messageFull.includes("lit="),
+  "the full message carries `lit=` when authorship is committed",
+);
+check(
+  !committed.pols.messageWithoutOptionalSegments.includes("lit="),
+  "polsMessage omits `lit=` when no authorship root is supplied — crowned history still verifies",
+);
+check(
   committed.pols.selected === committed.pols.electable[0] ||
     committed.pols.selected === committed.pols.electable[1],
   "the lottery selects a member of the electable set it was given",

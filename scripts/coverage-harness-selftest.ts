@@ -114,6 +114,10 @@ const FIELDS: Record<string, Record<string, FieldClaim>> = {
     fieldDigest: { binding: "recomputed", why: "recomputed from prior colours" },
     waveDigest: { binding: "recomputed", why: "recomputed from lattice propagation" },
     spatialRoot: { binding: "recomputed", why: "recomputed from the illuminated picture" },
+    litCellsRoot: {
+      binding: "recomputed",
+      why: "recomputed from whose cell lit; era rule decides when absence is allowed",
+    },
     membershipDigest: {
       binding: "checked",
       why: "bound into the signed PoLS message when present",
@@ -438,6 +442,10 @@ const TAMPERS: Array<{ field: string; apply: (b: LedgerPixel) => LedgerPixel }> 
   {
     field: "LightProof.spatialRoot",
     apply: (b) => ({ ...b, lightProof: { ...b.lightProof, spatialRoot: "88".repeat(64) } }),
+  },
+  {
+    field: "LightProof.litCellsRoot",
+    apply: (b) => ({ ...b, lightProof: { ...b.lightProof, litCellsRoot: "88".repeat(64) } }),
   },
   {
     field: "Transaction.txid",

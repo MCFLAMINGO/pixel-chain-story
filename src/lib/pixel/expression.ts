@@ -19,6 +19,7 @@
 
 import type { LedgerPixel } from "./chain";
 import { isColorAbsent, type PixelColor } from "./light-color";
+import { indexToLattice, latticeCanvas } from "./lattice";
 
 export interface FieldStroke {
   /** Normalized 0..1 position in the living canvas */
@@ -46,18 +47,15 @@ export const EXPRESSION_AXIOM =
  * Render the chain as an Abstract Expressionist field:
  * illuminated blocks become chromatic events in the void.
  */
-export function chainToRealityField(pixels: LedgerPixel[], cols?: number): RealityField {
-  const n = Math.max(pixels.length, 1);
-  const c = cols ?? Math.max(8, Math.ceil(Math.sqrt(n * 1.4)));
+export function chainToRealityField(pixels: LedgerPixel[], _cols?: number): RealityField {
+  const canvas = latticeCanvas(Math.max(pixels.length, 1));
   const strokes: FieldStroke[] = [];
 
   for (const pixel of pixels) {
-    const row = Math.floor(pixel.index / c);
-    const col = pixel.index % c;
-    const rows = Math.max(1, Math.ceil(n / c));
+    const coord = indexToLattice(pixel.index);
     strokes.push({
-      x: (col + 0.5) / c,
-      y: (row + 0.5) / rows,
+      x: (coord.x + 0.5) / canvas.cols,
+      y: (coord.y + 0.5) / canvas.rows,
       color: pixel.color,
       energy: Math.min(1, 0.25 + pixel.transactions.length * 0.2 + (pixel.sequence % 7) * 0.05),
       index: pixel.index,
@@ -65,15 +63,14 @@ export function chainToRealityField(pixels: LedgerPixel[], cols?: number): Reali
     });
   }
 
-  // Zips: where light sequences cut the void (group by sequence epochs)
+  // Zips: where light sequences cut the void, on the consensus lattice row.
   const zips: { y: number; intensity: number }[] = [];
-  const rows = Math.max(1, Math.ceil(n / c));
-  for (let r = 0; r < rows; r++) {
-    const rowBlocks = pixels.filter((b) => Math.floor(b.index / c) === r && b.illuminated);
+  for (let r = 0; r < canvas.rows; r++) {
+    const rowBlocks = pixels.filter((b) => indexToLattice(b.index).y === r && b.illuminated);
     if (rowBlocks.length === 0) continue;
     zips.push({
-      y: (r + 0.5) / rows,
-      intensity: Math.min(1, rowBlocks.length / c),
+      y: (r + 0.5) / canvas.rows,
+      intensity: Math.min(1, rowBlocks.length / canvas.cols),
     });
   }
 

@@ -42,6 +42,7 @@ import {
 } from "../src/lib/pixel/field-witness";
 import { computeTipWaveField } from "../src/lib/pixel/wave";
 import { buildSpatialPicture } from "../src/lib/pixel/spatial-picture";
+import { pixelAuthorshipRoot } from "../src/lib/pixel/lit-cell";
 import { opticalBeacon } from "../src/lib/pixel/optical";
 import { runSuite, exploited, scenario } from "./ext-audit-harness";
 
@@ -103,6 +104,11 @@ async function forgeBlock(params: {
     fieldDigest,
     waveDigest: waveField.waveDigest,
     spatialRoot: picture.spatialRoot,
+    litCellsRoot: await pixelAuthorshipRoot({
+      index,
+      transactions,
+      lightProof: { sequencerAddress: sequencer.address },
+    }),
   });
 
   return {

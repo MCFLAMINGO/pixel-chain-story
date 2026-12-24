@@ -88,6 +88,10 @@ const MUTATIONS: Mutation[] = [
     apply: (b) => ({ ...b, lightProof: { ...b.lightProof, spatialRoot: "bb".repeat(64) } }),
   },
   {
+    name: "lit cells root altered",
+    apply: (b) => ({ ...b, lightProof: { ...b.lightProof, litCellsRoot: "cc".repeat(64) } }),
+  },
+  {
     name: "electable widened",
     apply: (b) => ({
       ...b,

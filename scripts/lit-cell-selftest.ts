@@ -11,17 +11,30 @@
 import {
   authorOf,
   authorsOf,
+  CROWNED_LIT_CELLS_ERA_HEIGHT,
   litCellDigest,
   litCellsOf,
   litCellThesis,
+  litCellsRequiredAt,
   momentsOf,
   ownerOfCell,
   pixelAuthorshipRoot,
   momentCount,
   pixelBrightness,
 } from "../src/lib/pixel/lit-cell";
-import { createGenesis, proposeTransfer, sequenceBlock } from "../src/lib/pixel/chain";
+import {
+  acceptBlock,
+  createGenesis,
+  deserializeChain,
+  proposeTransfer,
+  sequenceBlock,
+  stateFromPixels,
+  verifyChain,
+  type LedgerPixel,
+} from "../src/lib/pixel/chain";
 import { generatePixelKeypair } from "../src/lib/pixel/scheme";
+import { createLightProof } from "../src/lib/pixel/pol";
+import { CROWNED_NETWORK_ID } from "../src/lib/pixel/crowned-genesis";
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(msg);
@@ -130,7 +143,95 @@ async function main(): Promise<void> {
   const thesis = litCellThesis();
   console.log(`\nrecords:        ${thesis.records}`);
   console.log(`distinguishes:  ${thesis.distinguishes}`);
-  console.log(`NOT committed:  ${thesis.notCommitted}`);
+  console.log(`committed:      ${thesis.committed}`);
+
+  // The signed tip must carry the root a checker recomputes from the pixel.
+  const expectedRoot = await pixelAuthorshipRoot(pixel);
+  assert(
+    pixel.lightProof.litCellsRoot === expectedRoot,
+    "tip must bind the recomputed authorship root",
+  );
+  assert(await verifyChain(state), "chain with committed authorship must verify");
+  console.log("▸ signed tip binds litCellsRoot a checker recomputes ✓");
+
+  // Reassigning an owner without resigning is a different pixel; resigning a forged
+  // root must fail accept even if the hash chain is otherwise well-formed.
+  const peer = stateFromPixels(
+    state.pixels.slice(0, pixel.index),
+    state.sequencers,
+    state.networkId,
+  );
+  const forgedRoot = "ab".repeat(64);
+  const forgedProof = await createLightProof({
+    sequence: pixel.sequence,
+    prevHash: pixel.prevHash,
+    sequencer,
+    skipCount: pixel.lightProof.skipCount ?? 0,
+    electable: pixel.lightProof.electable,
+    fieldDigest: pixel.lightProof.fieldDigest,
+    waveDigest: pixel.lightProof.waveDigest,
+    spatialRoot: pixel.lightProof.spatialRoot,
+    litCellsRoot: forgedRoot,
+  });
+  let forgedRejected = false;
+  try {
+    await acceptBlock(peer, { ...pixel, lightProof: forgedProof });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!msg.includes("litCellsRoot mismatch") && !msg.includes("Invalid PoLS")) {
+      throw new Error(`unexpected reject: ${msg}`);
+    }
+    forgedRejected = true;
+  }
+  assert(forgedRejected, "a forged litCellsRoot must fail accept");
+  console.log("▸ forged authorship root fails accept ✓");
+
+  // Era rule: lab requires the root from height 0; crowned history below 50 may omit it.
+  assert(
+    litCellsRequiredAt({ networkId: state.networkId, height: 0 }),
+    "lab genesis requires litCellsRoot",
+  );
+  assert(
+    !litCellsRequiredAt({
+      networkId: CROWNED_NETWORK_ID,
+      height: CROWNED_LIT_CELLS_ERA_HEIGHT - 1,
+    }),
+    "crowned history below the era may omit the root",
+  );
+  assert(
+    litCellsRequiredAt({ networkId: CROWNED_NETWORK_ID, height: CROWNED_LIT_CELLS_ERA_HEIGHT }),
+    "crowned height at the era must carry the root",
+  );
+  const fixture = JSON.parse(
+    await Bun.file(new URL("../fixtures/crowned-47.json", import.meta.url)).text(),
+  ) as { networkId: number; pixels: typeof state.pixels; sequencers: typeof state.sequencers };
+  const crowned = deserializeChain({
+    networkId: fixture.networkId,
+    pixels: fixture.pixels,
+    utxos: [],
+    pending: [],
+    sequencers: fixture.sequencers,
+  });
+  assert(
+    fixture.pixels.every((p) => p.lightProof.litCellsRoot == null),
+    "crowned fixture pixels predate the authorship field",
+  );
+  assert(await verifyChain(crowned), "crowned history must still verify under the era rule");
+  console.log("▸ version rule: lab requires; crowned fixture still verifies ✓");
+
+  // A lab tip that omits the root fails closed.
+  const omitted = {
+    ...pixel,
+    lightProof: { ...pixel.lightProof, litCellsRoot: undefined },
+  };
+  let omittedRejected = false;
+  try {
+    await acceptBlock(peer, omitted);
+  } catch {
+    omittedRejected = true;
+  }
+  assert(omittedRejected, "a lab tip that omits litCellsRoot must fail closed");
+  console.log("▸ omitted litCellsRoot fails closed on a lab tip ✓");
 
   // Brightness is what happened, not what it is worth. A wage-only pixel is dark;
   // moments light it, and no single busy sender can black out the picture.

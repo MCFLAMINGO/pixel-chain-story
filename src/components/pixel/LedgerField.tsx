@@ -9,10 +9,20 @@ import {
   momentCount,
   pixelBrightness,
   waveAmplitudeByCell,
+  indexToLattice,
+  latticeCanvas,
 } from "@/lib/pixel";
 
 /**
  * Ledger as picture: void until light; proximity only under illumination.
+ *
+ * Every cell is placed at `indexToLattice(index)` — the same packing FieldWitness,
+ * the lead wave, and `spatialRoot` commit. Cinema and dense change only how large
+ * the canvas is drawn, not where a pixel sits.
+ *
+ * The S1 packing is not injective: two indices can share an (x,y). One tile is
+ * drawn per lattice cell; the latest pixel paints it, and the title names every
+ * index that landed there. That is the consensus geometry, not a second grid.
  *
  * fit:
  *   dense  — many small cells (default UI)
@@ -41,11 +51,27 @@ export function LedgerField({
   const waveAmp = useMemo(() => waveAmplitudeByCell(pixels[pixels.length - 1]?.wave), [pixels]);
 
   const count = Math.max(pixels.length + pendingCount, 1);
-  const cols =
-    fit === "cinema"
-      ? Math.max(1, Math.ceil(Math.sqrt(count)))
-      : Math.max(12, Math.ceil(Math.sqrt(count * 1.6)));
-  const rows = Math.max(1, Math.ceil(count / cols));
+  const canvas = latticeCanvas(count);
+  const cols = canvas.cols;
+  const rows = canvas.rows;
+
+  const byIndex = useMemo(() => {
+    const map = new Map<number, LedgerPixel>();
+    for (const pixel of pixels) map.set(pixel.index, pixel);
+    return map;
+  }, [pixels]);
+
+  const occupants = useMemo(() => {
+    const map = new Map<string, number[]>();
+    for (let i = 0; i < pixels.length; i++) {
+      const c = indexToLattice(i);
+      const key = `${c.x},${c.y}`;
+      const list = map.get(key) ?? [];
+      list.push(i);
+      map.set(key, list);
+    }
+    return map;
+  }, [pixels]);
 
   const links = useMemo(() => {
     if (focus === null) return [];
@@ -75,34 +101,64 @@ export function LedgerField({
         }`}
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gridTemplateRows: fit === "cinema" ? `repeat(${rows}, minmax(0, 1fr))` : undefined,
+          gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
         }}
         aria-label="Pixel ledger field — color absent without light"
       >
-        {pixels.map((pixel) => {
+        {Array.from({ length: cols * rows }).map((_, slot) => {
+          const x = slot % cols;
+          const y = Math.floor(slot / cols);
+          const ids = occupants.get(`${x},${y}`) ?? [];
+          const pendingHere = Array.from({ length: pendingCount }).some((_, i) => {
+            const c = indexToLattice(pixels.length + i);
+            return c.x === x && c.y === y;
+          });
+          if (ids.length === 0) {
+            return (
+              <div
+                key={`void-${x}-${y}`}
+                title={
+                  pendingHere
+                    ? "In superposition — no light, color absent, proximity hidden"
+                    : `(${x},${y},0) — void`
+                }
+                className={`${cellClass} ${
+                  pendingHere ? "border border-dashed border-white/10 bg-transparent" : ""
+                }`}
+                style={{ gridColumn: x + 1, gridRow: y + 1 }}
+              />
+            );
+          }
+          const latestIndex = ids[ids.length - 1]!;
+          const pixel = byIndex.get(latestIndex);
+          if (!pixel) {
+            return (
+              <div
+                key={`void-${x}-${y}`}
+                className={cellClass}
+                style={{ gridColumn: x + 1, gridRow: y + 1 }}
+              />
+            );
+          }
           const absent = !pixel.illuminated || isColorAbsent(pixel.color);
-          const isFocus = focus === pixel.index;
-          const isNear = linked.has(pixel.index);
-          // What happened here, not what it is worth. A pixel carrying only the
-          // sequencer's wage sits at 0; one full of moments burns.
+          const isFocus = focus !== null && ids.includes(focus);
+          const isNear = ids.some((id) => linked.has(id));
+          const coord = indexToLattice(pixel.index);
           const moments = momentCount(pixel);
-          // Ember is history and never dims. The wave is where light is moving now, and is
-          // the only agreed input — it is bound into waveDigest.
           const ember = pixelBrightness(pixel);
           const wave = waveAmp.get(pixel.index) ?? 0;
           const heat = Math.max(ember, wave);
-          // How hard this cell twinkles, and how far out of step with its neighbours.
-          // CSS does the motion; this only says how much.
           const tw = twinkleAmplitude({ ember, wave, index: pixel.index });
+          const who = ids.length === 1 ? `#${pixel.index}` : ids.map((id) => `#${id}`).join("+");
           return (
             <button
-              key={pixel.hash}
+              key={`cell-${x}-${y}`}
               type="button"
               disabled={!interactive}
               title={
                 absent
-                  ? `#${pixel.index} — no light, color absent`
-                  : `#${pixel.index} lit · ${moments} moment${moments === 1 ? "" : "s"} · proximity ${pixel.proximity.length} · ${observer}${waveAmp.has(pixel.index) ? " · wave" : ""}`
+                  ? `${who} — no light, color absent`
+                  : `${who} lit · (${coord.x},${coord.y},${coord.z}) · ${moments} moment${moments === 1 ? "" : "s"} · proximity ${pixel.proximity.length} · ${observer}${waveAmp.has(pixel.index) ? " · wave" : ""}`
               }
               onClick={() =>
                 interactive && setFocus((f) => (f === pixel.index ? null : pixel.index))
@@ -111,6 +167,8 @@ export function LedgerField({
                 isFocus ? "z-10 scale-110" : ""
               } ${isNear ? "ring-1 ring-accent" : ""} ${absent ? "" : "pixel-firefly"}`}
               style={{
+                gridColumn: coord.x + 1,
+                gridRow: coord.y + 1,
                 ["--pf-amp" as string]: tw.amplitude.toFixed(3),
                 ["--pf-phase" as string]: `${tw.phaseSeconds.toFixed(2)}s`,
                 ["--pf-dur" as string]: `${tw.periodSeconds.toFixed(2)}s`,
@@ -121,8 +179,7 @@ export function LedgerField({
                     : !absent && interactive
                       ? `0 0 ${10 + heat * 22}px ${cssRgb(pixel.color, 0.25 + heat * 0.5)}`
                       : !absent && fit === "cinema"
-                        ? // Genesis (and sparse cinema) must read as lit, not crushed into the void
-                          pixels.length <= 4
+                        ? pixels.length <= 4
                           ? `0 0 64px ${cssRgb(pixel.color, 0.55)}, 0 0 140px ${cssRgb(pixel.color, 0.28)}, inset 0 0 40px ${cssRgb(pixel.color, 0.2)}`
                           : `0 0 ${40 + heat * 40}px ${cssRgb(pixel.color, 0.35 + heat * 0.4)}`
                         : undefined,
@@ -135,13 +192,6 @@ export function LedgerField({
             />
           );
         })}
-        {Array.from({ length: pendingCount }).map((_, i) => (
-          <div
-            key={`ghost-${i}`}
-            title="In superposition — no light, color absent, proximity hidden"
-            className={`${cellClass} border border-dashed border-white/10 bg-transparent`}
-          />
-        ))}
       </div>
       {interactive && focus !== null && (
         <p className="mt-3 text-xs text-muted-foreground">

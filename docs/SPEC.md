@@ -63,6 +63,7 @@ matches its export fails the build.
 | `POLS_MAX_FUTURE_DRIFT_MS`    | `120000`      | `pol.ts`             |
 | `MEMBERSHIP_ACTIVATION_DELAY` | `8`           | `membership.ts`      |
 | `LEGACY_SIG_ERA_END_HEIGHT`   | `13`          | `sig-era.ts`         |
+| `CROWNED_LIT_CELLS_ERA_HEIGHT` | `50`         | `lit-cell.ts`        |
 | `MAX_BLOCK_TXS`               | `4096`        | `limits.ts`          |
 | `MAX_BLOCK_TX_BYTES`          | `2097152`     | `limits.ts`          |
 | `MAX_METADATA_BYTES`          | `4096`        | `limits.ts`          |
@@ -88,12 +89,13 @@ State = {
 
 - Links: `prevHash`, `index`, `sequence`
 - Body: `transactions[]`, `merkleRoot`
-- Light: `lightProof` (beacon + sequencer sig + `fieldDigest` + `waveDigest` + `spatialRoot`)
+- Light: `lightProof` (beacon + sequencer sig + `fieldDigest` + `waveDigest` + `spatialRoot` + `litCellsRoot` once the authorship era requires it)
 - Appearance: `color`, `illuminated`, `proximity[]`
 - Field: `field[]` — peer `FieldWitness` records (sphere combination lock)
 - Invariant: `illuminated = false` ⇒ color absent (no RGB meaning)
 - Invariant: `lightProof.fieldDigest` matches recomputed digest of peer field; mismatch ⇒ reject
 - Invariant: `lightProof.spatialRoot` matches sparse occupancy Merkle of illuminated cells; mismatch ⇒ reject
+- Invariant: `lightProof.litCellsRoot` matches the authorship root recomputed from the pixel (owner, meaning, lattice coord); mismatch ⇒ reject. See § Lit cells.
 
 ### FieldWitness (sphere combination lock)
 
@@ -138,6 +140,22 @@ Canonical `spatialRoot` bound into the PoLS message as `|spatial=<root>`. `accep
 
 **Invent note:** verifiable illuminated picture fragment — **not** a matplotlib demo. Evidence: `bun run test:spatial-proof`. Path: [`SPATIAL.md`](./SPATIAL.md) S3.
 
+### Lit cells (whose cell lit)
+
+Every transaction in a pixel is a cell. Cell 0 of a wage-only pixel is the sequencer's `light_reward`. Each spending transaction is a `moment` owned by its author (`authorOf`). The parent pixel's lattice coordinate is `indexToLattice(pixelIndex)` — the same packing FieldWitness, the lead wave, occupancy, and every renderer use.
+
+Canonical cell digest: length-prefixed `lit-cell|v2|pixelIndex|cellIndex|x|y|z|kind|owner|txid|amount|description|reference|recipientLabel`. Root: `lit-cells|v2|count|digest…`. Bound into the PoLS message as `|lit=<root>` when present. `acceptBlock` / `verifyChain` recompute from the pixel body and reject mismatch.
+
+**Version rule.** Exactly one rule applies at a height; a verifier must not fall back.
+
+- Non-crowned networks: `litCellsRoot` is required from height 0.
+- Crowned Earth (`CROWNED_NETWORK_ID`): pixels below `CROWNED_LIT_CELLS_ERA_HEIGHT` (50) were signed before this field existed and verify under the prior PoLS message (no `|lit=`). From height 50, a missing root fails closed.
+- A root that is present is always recomputed and bound, including below the era height.
+
+A checker with the signed pixel recomputes owners from transaction authors and the sequencer address, places the cell with `indexToLattice`, hashes the root, and checks the light-proof signature. Light clients that hold only headers can enforce presence of the root; they cannot recompute authorship without the transaction bodies.
+
+**Invent note:** whose moment this was is consensus, not a UI label. Evidence: `bun run test:lit-cell` · `test:crowned-replay`. Not a claim of people-placed 3D cells.
+
 ### Transaction
 
 - UTXO inputs/outputs
@@ -151,12 +169,13 @@ Canonical `spatialRoot` bound into the PoLS message as `|spatial=<root>`. `accep
 2. `electable =` current sequencer registry (ordered); bound into the light proof.
 3. `nextSequencer = argmin SHA-512(pols-lottery|tipHash|sequence|addr)` over `electable` (skip=0).
 4. Elected sequencer builds pixel: coinbase light-reward + pending txs.
-5. Signs light proof (message includes `el=` commitment, `|field=`, `|wave=`, `|spatial=`); peers `acceptPixel` with full verify.
+5. Signs light proof (message includes `el=` commitment, `|field=`, `|wave=`, `|spatial=`, and `|lit=` when the authorship era requires it); peers `acceptPixel` with full verify.
 6. UTXO set updates; pending cleared/conflict-dropped.
 
 Invariant: `lightProof.electable` is the lottery set for that height; every address in it must be in the local registry; join/register after the fact cannot change prior elections.
 Invariant: `lightProof.fieldDigest` is the sphere lock for that tip; wrong neighbor effects ⇒ reject.
 Invariant: `lightProof.waveDigest` / `spatialRoot` are neighbor physics + picture occupancy; mismatch ⇒ reject.
+Invariant: `lightProof.litCellsRoot` is whose cell lit; mismatch or a required omission ⇒ reject.
 
 ### 4.1 Fault path (Gate C — lab)
 
@@ -172,7 +191,7 @@ This is **not BFT**. Assumed: loosely synchronized clocks, honest majority of se
 Invariants:
 
 - Only the skip-elected sequencer may produce pixel `n+1` for that `skipCount`
-- Peers reject bad merkle, bad proof, bad color composition, bad fieldDigest / waveDigest / spatialRoot, bad linkage, unjustified skip
+- Peers reject bad merkle, bad proof, bad color composition, bad fieldDigest / waveDigest / spatialRoot / litCellsRoot, bad linkage, unjustified skip
 - Light reward obeys emission schedule and hard cap
 - On-time (`skip=0`) always preferred over skip tips at the same height
 

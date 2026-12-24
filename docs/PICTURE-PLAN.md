@@ -1,7 +1,8 @@
 # The picture: plan before code
 
 Written 14 August 2026, after an inventory of what already exists. **No implementation
-here.** Three requirements arrived together and they are one design:
+here.** Phase 0 (one geometry) and Phase 3 (commit authorship) later landed in code;
+the inventory below is the state before that work. Three requirements arrived together and they are one design:
 
 1. The picture should change continuously, like fireflies, for each transaction.
 2. It is always about **relationship to the tip**.

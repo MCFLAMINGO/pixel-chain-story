@@ -19,6 +19,7 @@
  */
 
 import type { LedgerPixel } from "./chain";
+import { indexToLattice, latticeCanvas } from "./lattice";
 
 export interface MirrorStore {
   load(): Promise<LedgerPixel[] | null>;
@@ -129,12 +130,18 @@ export async function syncMirror(params: {
  * Open it in any browser in a hundred years and the picture is there.
  */
 export function exportMirrorHtml(pixels: LedgerPixel[]): string {
-  const cells = pixels.map((p) => ({
-    i: p.index,
-    // Colour already lives in the pixel; rendering is a reading, not a decision.
-    c: p.illuminated ? [p.color.r, p.color.g, p.color.b] : null,
-    t: p.transactions.length,
-  }));
+  const cells = pixels.map((p) => {
+    const coord = indexToLattice(p.index);
+    return {
+      i: p.index,
+      x: coord.x,
+      y: coord.y,
+      // Colour already lives in the pixel; rendering is a reading, not a decision.
+      c: p.illuminated ? [p.color.r, p.color.g, p.color.b] : null,
+      t: p.transactions.length,
+    };
+  });
+  const canvas = latticeCanvas(Math.max(pixels.length, 1));
   const genesis = pixels[0]?.hash ?? "";
   const height = pixels[pixels.length - 1]?.index ?? -1;
   const data = JSON.stringify(cells).replace(/</g, "\\u003c");
@@ -163,12 +170,16 @@ author and note. View source to read it.</p>
 <script type="application/json" id="pixel-record">${archive}</script>
 <script>
 const px=${data};
-const n=Math.max(1,Math.ceil(Math.sqrt(px.length)));
+const cols=${canvas.cols};
+const rows=${canvas.rows};
 const f=document.getElementById("f");
-f.style.gridTemplateColumns="repeat("+n+",minmax(0,1fr))";
+f.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
+f.style.gridTemplateRows="repeat("+rows+",minmax(0,1fr))";
 for(const p of px){
   const d=document.createElement("i");
-  d.title="#"+p.i+" · "+p.t+" tx";
+  d.title="#"+p.i+" · "+p.t+" tx · ("+p.x+","+p.y+",0)";
+  d.style.gridColumn=String(p.x+1);
+  d.style.gridRow=String(p.y+1);
   if(p.c){
     const rgb="rgb("+p.c[0]+","+p.c[1]+","+p.c[2]+")";
     d.style.background=rgb;

@@ -8,7 +8,10 @@ import {
   createGenesis,
   generateLightKeypair,
   indexToLattice,
+  latticeCanvas,
   latticePeersInSphere,
+  revealProximity,
+  chainToRealityField,
   latticeThesis,
   leadWaveAmplitudes,
   neighborBlendHex,
@@ -32,6 +35,40 @@ async function main() {
   const c1 = indexToLattice(1);
   if (chebyshev3(c0, c1) !== 1) throw new Error("0↔1 should be neighbors");
   console.log("▸ packing + Chebyshev-3 ✓", format(c0), "→", format(c1));
+
+  const canvas = latticeCanvas(5);
+  for (let i = 0; i < 5; i++) {
+    const c = indexToLattice(i);
+    if (c.x >= canvas.cols || c.y >= canvas.rows) {
+      throw new Error(`index ${i} sits outside latticeCanvas`);
+    }
+  }
+  const field = chainToRealityField(
+    Array.from({ length: 5 }, (_, index) => ({
+      index,
+      color: { r: 1, g: 2, b: 3 },
+      illuminated: true,
+      transactions: [],
+      sequence: index,
+    })) as never,
+  );
+  for (const stroke of field.strokes) {
+    const c = indexToLattice(stroke.index);
+    const x = (c.x + 0.5) / canvas.cols;
+    const y = (c.y + 0.5) / canvas.rows;
+    if (Math.abs(stroke.x - x) > 1e-9 || Math.abs(stroke.y - y) > 1e-9) {
+      throw new Error(`reality field diverged from indexToLattice at #${stroke.index}`);
+    }
+  }
+  const near = revealProximity(4, 2);
+  const focus = indexToLattice(4);
+  for (let i = 0; i < 4; i++) {
+    const inside = chebyshev3(focus, indexToLattice(i)) <= 2;
+    if (inside !== near.includes(i)) {
+      throw new Error(`revealProximity diverged from lattice Chebyshev at ${i}`);
+    }
+  }
+  console.log("▸ one geometry: canvas, reality field, proximity ✓", canvas);
 
   // Blend: translucent 0.5 + lit 1
   const blend = neighborBlendHex([

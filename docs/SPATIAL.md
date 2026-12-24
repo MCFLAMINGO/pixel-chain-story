@@ -114,13 +114,13 @@ Latent / “superposition” language stays **lab**: UTXO pending is already pre
 | Module                    | Role                                                     |
 | ------------------------- | -------------------------------------------------------- |
 | `field-witness.ts`        | Tip sphere lock + `fieldDigest` (extend, don’t fork)     |
-| `lattice.ts`              | Coords, Chebyshev3, blend, lead-wave helpers             |
+| `lattice.ts`              | Coords, Chebyshev3, blend, lead-wave helpers — the one packing every renderer uses |
 | `wave.ts`                 | Multi-hop lead wave + collision fold + `waveDigest`      |
 | `wave-rules.ts`           | Named `WAVE_DAMPING` + lab energy-cost milli             |
 | `wave-bus.ts`             | Local async fan-out after tip — notify, not consensus    |
 | `spatial-index.ts`        | Hash-grid occupancy — local acceleration, not PoLS       |
 | `spatial-picture.ts`      | Sparse occupancy Merkle + cell proofs + `spatialRoot`    |
-| `light-color.ts`          | Align `revealProximity` packing with lattice             |
+| `light-color.ts`          | `revealProximity` uses lattice Chebyshev (`indexToLattice`) |
 | `pol.ts` / `chain.ts`     | Bind + enforce field / wave / spatial digests            |
 | `light-client.ts`         | Headers sync carries `spatialRoot`; cell proof check     |
 | `LedgerField.tsx`         | Sink — render coords when present; never source of truth |
