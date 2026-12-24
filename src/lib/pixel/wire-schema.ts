@@ -115,6 +115,11 @@ const lightProofSchema = z
     waveDigest: hex,
     spatialRoot: hex,
     /**
+     * Present once the authorship era requires it. Optional on the wire so crowned
+     * history signed before that era still parses; accept enforces the era rule.
+     */
+    litCellsRoot: hex.optional(),
+    /**
      * Present only when the pixel changes membership (T1.1).
      *
      * Omitting it here made every pixel carrying a membership record unparseable to

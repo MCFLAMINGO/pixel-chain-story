@@ -29,6 +29,22 @@ export function indexToLattice(index: number): LatticeCoord {
   };
 }
 
+/**
+ * Axis-aligned canvas that holds every `indexToLattice` cell in `0 .. count-1`.
+ * Renderers must use this extent — a second packing is a second picture.
+ */
+export function latticeCanvas(count: number): { cols: number; rows: number } {
+  if (!Number.isInteger(count) || count <= 0) return { cols: 1, rows: 1 };
+  let maxX = 0;
+  let maxY = 0;
+  for (let i = 0; i < count; i++) {
+    const c = indexToLattice(i);
+    if (c.x > maxX) maxX = c.x;
+    if (c.y > maxY) maxY = c.y;
+  }
+  return { cols: maxX + 1, rows: maxY + 1 };
+}
+
 /** Chebyshev distance in 3-space (true sphere metric for the lock). */
 export function chebyshev3(a: LatticeCoord, b: LatticeCoord): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z));
@@ -146,7 +162,8 @@ export function leadWaveAmplitudes(
 export function latticeThesis(): string {
   return (
     "Lattice invents spatial coords and Chebyshev-3 neighbor metric for tip FieldWitness: " +
-    "index→(x,y,z), opacity-weighted blend in fieldDigest. Not a rename of a game voxel engine — " +
-    "verification of the scene on the tip. S1 packing is a z=0 slice; deeper z and waves are later phases."
+    "index→(x,y,z), opacity-weighted blend in fieldDigest. Every picture surface uses this packing. " +
+    "Not a rename of a game voxel engine — verification of the scene on the tip. " +
+    "S1 packing is a z=0 slice; deeper z and waves are later phases."
   );
 }

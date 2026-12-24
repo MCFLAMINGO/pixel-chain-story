@@ -1,30 +1,39 @@
 /**
  * Lit cells — who lit what, and what it meant.
  *
- * A pixel records position, moment and meaning, but nothing in `LedgerPixel`
- * says *whose* moment it was. The coinbase names the sequencer, so the only
- * name on a pixel today belongs to the machine that ordered it. Bitcoin's
- * genesis message works because it is attributable to an act; a pixel's
- * `ReadableMeta` is currently a message with no author field.
- *
- * This module derives that field. Every pixel resolves to a set of lit cells:
+ * A pixel records position, moment and meaning. Each transaction is a cell:
  *
  *   - one `light_reward` cell, owned by the sequencer — the wage for ordering
  *   - one `moment` cell per spending transaction, owned by its author
  *
- * That distinction makes "who was paid" and "whose moment this was" separately
- * visible without introducing a second asset. No new token, no consensus change.
+ * `litCellsRoot` commits those cells, including the parent pixel's lattice
+ * coordinate from `indexToLattice`. The root is bound into the signed PoLS
+ * message. `acceptBlock` / `verifyChain` recompute it from the pixel and reject
+ * a mismatch. A checker with the signed pixel can name whose cell lit.
  *
- * DERIVED, NOT YET COMMITTED. `litCellsRoot` is a commitment any two parties can
- * recompute from the same pixel, but it is not bound into the signed PoLS payload,
- * so it is not consensus-enforced. Binding it would be a consensus change and is
- * deliberately not done here.
+ * Version rule (`litCellsRequiredAt`): every non-crowned network requires the
+ * field from height 0. Crowned Earth pixels below `CROWNED_LIT_CELLS_ERA_HEIGHT`
+ * were signed before this commit existed and verify under the prior PoLS message
+ * (no `|lit=`). From that height, a crowned pixel that omits the field fails closed.
+ * A present root is always recomputed and bound — there is no fallback that skips
+ * a root the producer chose to attach.
  */
 
 import { sha512Hex, type Hex } from "./crypto";
 import { addressForScheme, schemeFromSignature } from "./scheme";
 import type { ReadableMeta, Transaction } from "./transaction";
-import type { LedgerPixel } from "./chain";
+import { CROWNED_NETWORK_ID } from "./crowned-genesis";
+import { indexToLattice } from "./lattice";
+
+/**
+ * First crowned height that must carry `litCellsRoot`.
+ *
+ * Measured against the live tip on 2026-12-24: height #49, fifty pixels, none of
+ * them carrying the field. History below this height stays readable. Raising the
+ * constant is a deploy concern; lowering it would orphan pixels already signed
+ * without the field.
+ */
+export const CROWNED_LIT_CELLS_ERA_HEIGHT = 50;
 
 export type LitCellKind = "light_reward" | "moment";
 
@@ -41,6 +50,25 @@ export interface LitCell {
   txid: string;
   /** Value moved or minted, in ledger units. */
   amount: number;
+}
+
+/** Minimal pixel shape needed to derive authorship cells. */
+export type AuthorshipPixel = {
+  index: number;
+  transactions: Transaction[];
+  lightProof: { sequencerAddress: string };
+};
+
+/**
+ * Whether this height must carry `litCellsRoot`.
+ *
+ * Deterministic from network id and height. Never "try both": a verifier that
+ * accepts a missing root after the era has started is a downgrade oracle.
+ */
+export function litCellsRequiredAt(params: { networkId: number; height: number }): boolean {
+  if (!Number.isInteger(params.height) || params.height < 0) return true;
+  if (params.networkId !== CROWNED_NETWORK_ID) return true;
+  return params.height >= CROWNED_LIT_CELLS_ERA_HEIGHT;
 }
 
 /**
@@ -62,7 +90,7 @@ function totalOut(tx: Transaction): number {
 }
 
 /** Derive every lit cell in a pixel, in block order. */
-export async function litCellsOf(pixel: LedgerPixel): Promise<LitCell[]> {
+export async function litCellsOf(pixel: AuthorshipPixel): Promise<LitCell[]> {
   const cells: LitCell[] = [];
   for (let cellIndex = 0; cellIndex < pixel.transactions.length; cellIndex++) {
     const tx = pixel.transactions[cellIndex]!;
@@ -88,7 +116,7 @@ export async function litCellsOf(pixel: LedgerPixel): Promise<LitCell[]> {
  * Synchronous, because rendering needs it every frame and the distinction needs
  * no hashing: a coinbase is the only transaction with no inputs.
  */
-export function momentCount(pixel: LedgerPixel): number {
+export function momentCount(pixel: { transactions: { inputs: unknown[] }[] }): number {
   return pixel.transactions.filter((tx) => tx.inputs.length > 0).length;
 }
 
@@ -101,7 +129,7 @@ export function momentCount(pixel: LedgerPixel): number {
  * Logarithmic, so the first few moments are visible and a large sender cannot
  * black out the rest of the picture by transacting more.
  */
-export function pixelBrightness(pixel: LedgerPixel): number {
+export function pixelBrightness(pixel: { transactions: { inputs: unknown[] }[] }): number {
   const moments = momentCount(pixel);
   if (moments <= 0) return 0;
   return Math.min(1, Math.log2(moments + 1) / Math.log2(BRIGHTNESS_FULL + 1));
@@ -111,18 +139,21 @@ export function pixelBrightness(pixel: LedgerPixel): number {
 export const BRIGHTNESS_FULL = 16;
 
 /** The cells in a pixel that are somebody's moment rather than a wage. */
-export async function momentsOf(pixel: LedgerPixel): Promise<LitCell[]> {
+export async function momentsOf(pixel: AuthorshipPixel): Promise<LitCell[]> {
   return (await litCellsOf(pixel)).filter((c) => c.kind === "moment");
 }
 
 /** Who owns one cell, or null when the position is unlit. */
-export async function ownerOfCell(pixel: LedgerPixel, cellIndex: number): Promise<string | null> {
+export async function ownerOfCell(
+  pixel: AuthorshipPixel,
+  cellIndex: number,
+): Promise<string | null> {
   const cells = await litCellsOf(pixel);
   return cells[cellIndex]?.owner ?? null;
 }
 
 /** Every distinct person with a moment in this pixel. */
-export async function authorsOf(pixel: LedgerPixel): Promise<string[]> {
+export async function authorsOf(pixel: AuthorshipPixel): Promise<string[]> {
   const cells = await momentsOf(pixel);
   return [...new Set(cells.map((c) => c.owner).filter((o) => o.length > 0))].sort();
 }
@@ -130,11 +161,18 @@ export async function authorsOf(pixel: LedgerPixel): Promise<string[]> {
 /**
  * Canonical digest of one cell. Length-prefixed so no field can absorb a
  * delimiter — `description` is attacker-controlled text.
+ *
+ * v2 adds the parent pixel's lattice coordinate so the committed cell sits on
+ * the same geometry `spatialRoot` uses.
  */
 export async function litCellDigest(cell: LitCell): Promise<Hex> {
+  const coord = indexToLattice(cell.pixelIndex);
   const parts = [
     String(cell.pixelIndex),
     String(cell.cellIndex),
+    String(coord.x),
+    String(coord.y),
+    String(coord.z),
     cell.kind,
     cell.owner,
     cell.txid,
@@ -143,32 +181,60 @@ export async function litCellDigest(cell: LitCell): Promise<Hex> {
     cell.meaning.reference ?? "",
     cell.meaning.recipientLabel ?? "",
   ];
-  return sha512Hex(`lit-cell|v1|${parts.map((p) => `${p.length}:${p}`).join("|")}`);
+  return sha512Hex(`lit-cell|v2|${parts.map((p) => `${p.length}:${p}`).join("|")}`);
 }
 
 /** Commitment over a pixel's cells, in block order. */
 export async function litCellsRoot(cells: LitCell[]): Promise<Hex> {
   const digests: string[] = [];
   for (const cell of cells) digests.push(await litCellDigest(cell));
-  return sha512Hex(`lit-cells|v1|${digests.length}|${digests.join("|")}`);
+  return sha512Hex(`lit-cells|v2|${digests.length}|${digests.join("|")}`);
 }
 
 /** Root for a whole pixel, derived from the pixel alone. */
-export async function pixelAuthorshipRoot(pixel: LedgerPixel): Promise<Hex> {
+export async function pixelAuthorshipRoot(pixel: AuthorshipPixel): Promise<Hex> {
   return litCellsRoot(await litCellsOf(pixel));
+}
+
+/**
+ * Recompute authorship from the pixel and reject a missing or forged root.
+ *
+ * `required` is the era rule for this height. When the root is present it is
+ * always checked, even below the era — attaching a root and then lying about it
+ * is not a historical courtesy.
+ */
+export async function assertLitCellsRootMatch(params: {
+  claimed: string | undefined;
+  pixel: AuthorshipPixel;
+  required: boolean;
+}): Promise<void> {
+  const claimed = params.claimed;
+  if (!claimed) {
+    if (params.required) {
+      throw new Error(`litCellsRoot required at #${params.pixel.index} (whose cell lit)`);
+    }
+    return;
+  }
+  const expected = await pixelAuthorshipRoot(params.pixel);
+  if (claimed !== expected) {
+    throw new Error(
+      `litCellsRoot mismatch: tip ${params.pixel.index} claimed ${claimed.slice(0, 12)}… ` +
+        `expected ${expected.slice(0, 12)}… (whose cell lit)`,
+    );
+  }
 }
 
 export function litCellThesis(): {
   records: string;
   distinguishes: string;
-  notCommitted: string;
+  committed: string;
 } {
   return {
     records:
       "A pixel is position, moment, meaning — and whose. The author is derived from the transaction that lit the cell, not from the node that ordered it.",
     distinguishes:
       "One light_reward cell is the sequencer's wage for ordering; each moment cell belongs to the person who lived it. Two roles, one asset, no second token.",
-    notCommitted:
-      "Derived and recomputable by anyone from the same pixel, but not bound into the signed PoLS payload — so it is not consensus-enforced. Binding it is a consensus change and is not claimed here.",
+    committed:
+      "litCellsRoot is recomputed from the signed pixel (owner, meaning, lattice coord) and bound into PoLS. A missing root fails closed once the era requires it; crowned history below that height verifies under the prior message.",
   };
 }

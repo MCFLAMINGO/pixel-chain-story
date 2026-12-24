@@ -105,6 +105,7 @@ async function main() {
     fieldDigest: forgedDigest,
     waveDigest: tip.lightProof.waveDigest,
     spatialRoot: tip.lightProof.spatialRoot,
+    litCellsRoot: tip.lightProof.litCellsRoot!,
   });
   const forgedTip: LedgerPixel = {
     ...tip,

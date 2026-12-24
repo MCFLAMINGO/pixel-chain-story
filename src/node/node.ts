@@ -1132,7 +1132,11 @@ export class PixelLedgerNode {
         }
         case "headers": {
           const trusted = this.chain.sequencers.map((s) => s.address);
-          const check = await verifyHeaderChain(msg.headers, trusted.length ? trusted : undefined);
+          const check = await verifyHeaderChain(
+            msg.headers,
+            trusted.length ? trusted : undefined,
+            this.chain.networkId,
+          );
           if (check.ok) {
             rewardPeer(this.peerBook, peerUrl, 2);
           } else {

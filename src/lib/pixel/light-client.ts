@@ -17,6 +17,7 @@ import {
   verifyIlluminatedCellProof,
   type IlluminatedCellProof,
 } from "./spatial-picture";
+import { litCellsRequiredAt } from "./lit-cell";
 
 export interface PixelHeader {
   index: number;
@@ -179,6 +180,7 @@ export function extractHeaders(pixels: LedgerPixel[]): PixelHeader[] {
 export async function verifyHeaderChain(
   headers: PixelHeader[],
   trustedSequencers?: string[],
+  networkId?: number,
 ): Promise<{ ok: boolean; reason?: string }> {
   if (headers.length === 0) return { ok: false, reason: "empty headers" };
   for (let i = 0; i < headers.length; i++) {
@@ -202,6 +204,15 @@ export async function verifyHeaderChain(
     }
     if (!(await verifyLightProof(h.lightProof, elected))) {
       return { ok: false, reason: `bad light proof at ${h.index}` };
+    }
+    // Headers carry the signed root, not the bodies a full recompute needs.
+    // Presence is still an era rule: a required height that omits the root fails.
+    if (
+      networkId != null &&
+      litCellsRequiredAt({ networkId, height: h.index }) &&
+      !h.lightProof.litCellsRoot
+    ) {
+      return { ok: false, reason: `litCellsRoot required at ${h.index}` };
     }
   }
   return { ok: true };
@@ -252,6 +263,7 @@ export async function lightIlluminatedCellCheck(
   const chainOk = await verifyHeaderChain(
     pkg.headers,
     pkg.sequencers.map((s) => s.address),
+    pkg.networkId,
   );
   if (!chainOk.ok) return { ok: false, reason: chainOk.reason };
   if (!(await verifyIlluminatedCellProof(proof))) {
@@ -271,6 +283,7 @@ export async function lightBalanceCheck(
   const chainOk = await verifyHeaderChain(
     pkg.headers,
     pkg.sequencers.map((s) => s.address),
+    pkg.networkId,
   );
   if (!chainOk.ok) return { ok: false, amount: 0, reason: chainOk.reason };
   if (!(await verifyBalanceProof(proof))) {

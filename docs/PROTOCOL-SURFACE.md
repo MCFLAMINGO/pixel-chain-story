@@ -2,7 +2,7 @@
 
 This is the document to open first.
 
-Pixel has 89 modules under `src/lib/pixel`. **Twenty-two of them are the protocol.** The
+Pixel has 90 modules under `src/lib/pixel`. **Twenty-four of them are the protocol.** The
 rest are wallets, bridges, UI feeds, operator tooling, and models — some of it good work,
 none of it consensus. Until this file existed there was no way to tell which was which
 without reading the import graph, and the honest consequence is that careful readers
@@ -14,7 +14,7 @@ model.
 
 ## Consensus — changing these changes what a valid chain is
 
-These twenty-two are reachable from `acceptBlock`, `verifyChain` or `sequenceBlock`. A bug
+These twenty-four are reachable from `acceptBlock`, `verifyChain` or `sequenceBlock`. A bug
 here is a bug in the ledger.
 
 | Module               | What it decides                                                 |
@@ -37,6 +37,8 @@ here is a bug in the ledger.
 | `field-witness.ts`   | Sphere lock witnesses and digest — recomputed on accept         |
 | `wave.ts`            | Lead-wave hits and digest — recomputed on accept                |
 | `spatial-picture.ts` | Sparse occupancy Merkle root — recomputed on accept             |
+| `lattice.ts`         | `indexToLattice` packing — the one geometry every picture uses  |
+| `lit-cell.ts`        | Whose cell lit — authorship root recomputed on accept           |
 | `optical.ts`         | The PoLS beacon                                                 |
 | `gift-and-record.ts` | Gift/record rules, when the network enables them                |
 | `sovereignty.ts`     | Provider diversity assertion on registry updates                |
@@ -76,7 +78,7 @@ module may import from this set.
 Wallets (`people-wallet*`, `custody`), bridges and anchoring (`bridge*`, `anchor*`,
 `ula-*`, `eth-usdc-lock`, `lock-*`), Continuity (`continuity-*`, `siso`), optical
 (`optical-capture`, `pay-*`), node infrastructure (`peer-score`, `transport-kem`,
-`rate-limit`, `light-client`, `chain-mirror*`, `tip-mirrors*`), and UI feeds (`lattice`, `spatial-sink`,
+`rate-limit`, `light-client`, `chain-mirror*`, `tip-mirrors*`), and UI feeds (`spatial-sink`,
 `wave-bus`, `firefly`, `tip-mark`, `spatial-index`, `wave-rules`).
 
 Real, useful, and not the ledger. A bug in any of them is a bug in a product surface, not
