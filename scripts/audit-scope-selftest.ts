@@ -194,6 +194,24 @@ async function main() {
   }
   console.log("▸ docs/AUDIT.md PREPARING (not audited) ✓");
 
+  const scopeIn = audit.split("## Scope (out")[0] ?? "";
+  const scopeOut = audit.split("## Scope (out")[1] ?? "";
+  for (const needle of ["transport-kem.ts", "gossip-bun.ts", "bridge-custody.ts", "custody.ts"]) {
+    if (!scopeIn.includes(needle)) {
+      throw new Error(`AUDIT.md scope (in) must list ${needle}`);
+    }
+  }
+  if (!/ML-KEM session establish/.test(scopeIn) || !/AEAD framing/.test(scopeIn)) {
+    throw new Error("AUDIT.md must scope ML-KEM session establish and AEAD framing");
+  }
+  if (!/plaintext refusal/.test(scopeIn)) {
+    throw new Error("AUDIT.md must scope plaintext refusal when sealed-default");
+  }
+  if (!/TLS/.test(scopeOut) || !/non-goal/.test(scopeOut)) {
+    throw new Error("AUDIT.md must keep TLS replacement as a non-goal");
+  }
+  console.log("▸ AUDIT.md scopes transport + custody; TLS replacement stays a non-goal ✓");
+
   const threat = readFileSync(join(root, "docs/THREAT-MODEL.md"), "utf8");
   if (!threat.includes("v1.1") && !threat.includes("Frozen:")) {
     throw new Error("THREAT-MODEL must carry freeze marker");

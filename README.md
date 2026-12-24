@@ -14,6 +14,7 @@ Full playbook: [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
 ```bash
 bun install
 bun run people:verify          # offline — check the crowned picture yourself
+bun run people:verify-quantum  # offline — recompute the quantum claim yourself
 bun run dev                    # /wallet = phone hold · /doors · / = live field
 # People: open /wallet (Add to Home Screen). Tip: VITE_PIXEL_RPC=…
 bun run test:all
@@ -29,6 +30,7 @@ bun run test:all
 bun run pixel -- join --public-tip --datadir ./data/friend --require-crowned
 bun run pixel -- node --datadir ./data/friend --rpc 8546 --gossip 9002 --advertise <your-host>
 ```
+
 ## Docs engineers should read
 
 | Doc                                                                  | Why                                                                            |

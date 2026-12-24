@@ -303,9 +303,79 @@ check(
   "DURABILITY.md records invitation-today and hybrid-designed",
 );
 
+// ── 5. PQ / audit overclaims ────────────────────────────────────────────
+//
+// Forbidden as product claims: "audited", "on-chain Dilithium", "TLS replacement".
+// Honesty tables may name the ban. A line that states the phrase as present truth fails.
+console.log("\n── PQ / audit claims ──\n");
+
+const PQ_FORBIDDEN: { id: string; re: RegExp }[] = [
+  { id: "audited", re: /\baudited\b/gi },
+  { id: "on-chain Dilithium", re: /on-chain Dilithium/gi },
+  { id: "TLS replacement", re: /TLS(?:\s*\/\s*wss)? replacement/gi },
+];
+
+const PQ_LINE_OK =
+  /\b(not|never|don't|do not|forbid|forbidden|until|pending|deferred|must not|cannot|can't|without|honest|non-goal|does not|still open|still forbidden|borrowing|deny|no|no claim|not claimed|claiming|claim unlock|before the gate|dilithium open)\b/i;
+
+function pqHeadingAllows(prev: string): boolean {
+  return /does not|do not claim|forbidden|honesty bounds|is not|not \(today|scope \(out/i.test(
+    prev,
+  );
+}
+
+const pqHits: string[] = [];
+for (const file of files) {
+  const rel = relative(root, file);
+  if (rel === "scripts/claims-guard-selftest.ts") continue;
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    continue;
+  }
+  const lines = text.split("\n");
+  let prev = "";
+  let sectionAllows = false;
+  let tableForbidden = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (/^##\s+/.test(line)) {
+      sectionAllows = /scope \(out|does not|forbidden|honesty bounds/i.test(line);
+      tableForbidden = false;
+    }
+    if (/^\|/.test(line) && /forbidden/i.test(line)) tableForbidden = true;
+    else if (line.trim() && !/^\|/.test(line) && !/^[\s|:-]+$/.test(line)) tableForbidden = false;
+    if (line.trim()) {
+      for (const { id, re } of PQ_FORBIDDEN) {
+        re.lastIndex = 0;
+        if (!re.test(line)) continue;
+        if (
+          PQ_LINE_OK.test(line) ||
+          pqHeadingAllows(prev) ||
+          pqHeadingAllows(line) ||
+          sectionAllows ||
+          tableForbidden
+        ) {
+          continue;
+        }
+        pqHits.push(`${rel}:${i + 1} [${id}] ${line.trim().slice(0, 120)}`);
+      }
+      prev = line;
+    }
+  }
+}
+
+check(
+  pqHits.length === 0,
+  pqHits.length === 0
+    ? 'no unguarded "audited" / "on-chain Dilithium" / "TLS replacement" claims'
+    : `PQ CLAIM OVERREACH:\n    ${pqHits.join("\n    ")}`,
+);
+
 console.log();
 if (failures > 0) {
   console.error(`═══ FAIL — ${failures} claim(s) out of step with the code ═══`);
   process.exit(1);
 }
-console.log("═══ PASS — one schedule, stated once; durability claims graded ═══");
+console.log("═══ PASS — one schedule, stated once; durability and PQ claims graded ═══");

@@ -5,10 +5,10 @@ This is not a marketing adjective. It is a **hard design constraint**.
 
 ## What ships today
 
-| Scheme               | Standard                                                       | Use                                        | Status                                                                                          |
-| -------------------- | -------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| **PIX-ML-DSA-65**    | NIST **FIPS-204** ML-DSA (Dilithium) via `@noble/post-quantum` | **Default** genesis / wallets / sequencers | Shipped + CI + frozen vectors                                                                   |
-| **PIX-HASH-OTS-128** | Hash-based Lamport + Merkle window (32 leaves)                 | Constrained / optical / ceremony           | Shipped + CI + frozen vectors + ledger single-use                                               |
+| Scheme               | Standard                                                       | Use                                        | Status                                                                                              |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| **PIX-ML-DSA-65**    | NIST **FIPS-204** ML-DSA (Dilithium) via `@noble/post-quantum` | **Default** genesis / wallets / sequencers | Shipped + CI + frozen vectors                                                                       |
+| **PIX-HASH-OTS-128** | Hash-based Lamport + Merkle window (32 leaves)                 | Constrained / optical / ceremony           | Shipped + CI + frozen vectors + ledger single-use                                                   |
 | **PIX-ML-KEM-768**   | NIST **FIPS-203** ML-KEM (Kyber) + XChaCha20-Poly1305          | Lab transport sessions                     | **Default sealed gossip**; plaintext escape `PIXEL_TRANSPORT_PLAINTEXT=1` / `PIXEL_TRANSPORT_KEM=0` |
 
 **Classical ECC is not used for Pixel signatures.**
@@ -32,12 +32,12 @@ await verifyPixel("hello", sig, kp.publicKey); // true
 
 ### Transport env (gossip)
 
-| Env                            | Effect                                      |
-| ------------------------------ | ------------------------------------------- |
-| _(unset)_                      | **Sealed** gossip (ML-KEM-768 → AEAD)       |
-| `PIXEL_TRANSPORT_KEM=1`        | Explicit sealed (same as default)           |
-| `PIXEL_TRANSPORT_KEM=0`        | Plaintext escape (debug labs)               |
-| `PIXEL_TRANSPORT_PLAINTEXT=1`  | Plaintext escape (debug labs)               |
+| Env                           | Effect                                |
+| ----------------------------- | ------------------------------------- |
+| _(unset)_                     | **Sealed** gossip (ML-KEM-768 → AEAD) |
+| `PIXEL_TRANSPORT_KEM=1`       | Explicit sealed (same as default)     |
+| `PIXEL_TRANSPORT_KEM=0`       | Plaintext escape (debug labs)         |
+| `PIXEL_TRANSPORT_PLAINTEXT=1` | Plaintext escape (debug labs)         |
 
 **Residual cleartext bootstrap (documented, not claimed away):** the first peer `hello` that advertises `kemPublicKey` and the `kem_session` frame travel in the clear. After session establish, tip/helloSig/app frames are sealed. Peers that leak clear application frames (or omit KEM) are refused/scored when sealing is on.
 
@@ -46,15 +46,19 @@ await verifyPixel("hello", sig, kp.publicKey); // true
 [`src/lib/pixel/vectors/quantum-v1.json`](../src/lib/pixel/vectors/quantum-v1.json) — deterministic seeds + signatures.  
 CI: `bun run test:vectors` must stay green. Do not edit casually.
 
+People check (offline, no `pixel init`): `bun run people:verify-quantum`.
+Recipe, including curl a tip then compare: [`demos/verify-quantum.md`](./demos/verify-quantum.md).
+Frozen badges: [`fixtures/protocol-info-v1.json`](../fixtures/protocol-info-v1.json).
+
 ## Honest claims
 
-| Allowed                                                                      | Forbidden until evidence                                                                      |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| “PQ-class signatures (NIST ML-DSA-65 default + hash-OTS)”                    | “Quantum-proof forever / audited production crypto”                                           |
-| “No ECDSA dependency for Pixel tx/PoLS”                                      | “On-chain ULA verifies Dilithium” (EVM twin is keccak-OTS; gate is off-chain verify + commit) |
-| “OTS leaves cannot be reused (ledger + wallet)”                              | “Optical path is PQ-complete custody UX”                                                      |
-| “Default sealed lab ML-KEM-768 gossip (bootstrap cleartext documented)”      | “Gossip/RPC is a TLS / wss replacement / quantum-proof mesh”                                  |
-| “Scoped audit package prepared”                                              | “Audited” (see [`AUDIT.md`](./AUDIT.md) — PREPARING)                                          |
+| Allowed                                                                 | Forbidden until evidence                                                                      |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| “PQ-class signatures (NIST ML-DSA-65 default + hash-OTS)”               | “Quantum-proof forever / audited production crypto”                                           |
+| “No ECDSA dependency for Pixel tx/PoLS”                                 | “On-chain ULA verifies Dilithium” (EVM twin is keccak-OTS; gate is off-chain verify + commit) |
+| “OTS leaves cannot be reused (ledger + wallet)”                         | “Optical path is PQ-complete custody UX”                                                      |
+| “Default sealed lab ML-KEM-768 gossip (bootstrap cleartext documented)” | “Gossip/RPC is a TLS / wss replacement / quantum-proof mesh”                                  |
+| “Scoped audit package prepared”                                         | “Audited” (see [`AUDIT.md`](./AUDIT.md) — PREPARING)                                          |
 
 `quantumStatus()` and `pix_protocolInfo.quantum` / `.transport` expose this to clients.
 

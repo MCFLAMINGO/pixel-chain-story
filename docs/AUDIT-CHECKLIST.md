@@ -13,8 +13,12 @@ bun run test:vectors
 bun run test:ula
 bun run test:ula-mldsa
 bun run test:bridge-custody
+bun run test:kem
+bun run test:kem-wire
 bun run test:light
 bun run test:audit-scope
+bun run test:claims-guard
+bun run people:verify-quantum
 bun run test:lumen
 bun run test:validators
 bun run bench:light-client          # lab numbers, not a claim
