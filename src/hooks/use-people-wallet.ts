@@ -55,6 +55,8 @@ export type BridgeReceipt = {
   humanUsd: number;
   lockTx?: string;
   lab?: boolean;
+  /** Short commit prefix for a later re-check. Vault / seed never shown. */
+  gateCommit?: string;
 };
 
 /**
@@ -446,6 +448,7 @@ export function usePeopleWallet(rpcOverride?: string) {
           humanUsd,
           lab: res.lab,
           lockTx: res.lockTx,
+          gateCommit: res.mldsaGateReceipt?.commit ?? res.tipMark?.mldsaGateReceipt?.commit,
         };
         setLastBridge(receipt);
         if (res.plane === "shared_tip") {
@@ -489,6 +492,7 @@ export function usePeopleWallet(rpcOverride?: string) {
           humanUsd: res.humanUsd ?? 0,
           lockTx: res.lockTx ?? txHash,
           lab: false,
+          gateCommit: res.mldsaGateReceipt?.commit ?? res.tipMark?.mldsaGateReceipt?.commit,
         };
         setLastBridge(receipt);
         await refreshBalance(payFace.address);

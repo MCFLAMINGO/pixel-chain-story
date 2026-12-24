@@ -32,12 +32,17 @@ import {
 } from "./bridge-custody";
 import { proposeTransfer, sequenceBlock, type LedgerPixel, type PixelChainState } from "./chain";
 import { BOOTSTRAP_INGRESS_PIX_PER_USD } from "./bootstrap";
+import { canvasIdOf } from "./canvas-id";
+import { shineInTipMarkFromState, type SettlementPlane, type TipMarkReceipt } from "./tip-mark";
 import {
   assertShineInMldsaSigners,
   assertShineInMldsaSignature,
   buildMldsaGateReceipt,
+  buildShineInGateJournalEntry,
   verifyMldsaGateReceiptOffline,
   type MldsaGateReceipt,
+  type ShineInForeignLockReceipt,
+  type ShineInGateJournalEntry,
 } from "./ula-mldsa";
 
 export type IngressKind = "usd_value" | "domain" | "treasury" | "application" | "site";
@@ -100,6 +105,10 @@ export interface IlluminatedIngress {
    * Foreign lock logs stay receipts only — this binding is on Pixel.
    */
   mldsaGateReceipt?: MldsaGateReceipt;
+  /** Tip-mark carrying the gate receipt so it can be stored and rechecked. */
+  tipMark?: TipMarkReceipt;
+  /** Journal row for later offline recompute. Foreign lock is a receipt only. */
+  shineInGateJournal?: ShineInGateJournalEntry;
 }
 
 function kindToArtifactKind(kind: IngressKind): LightArtifact["kind"] {
@@ -216,6 +225,8 @@ export async function illuminateIngress(params: {
   sequencer: LightKeypair;
   /** Foreign lock verifier + replay store; bootstrap rail when omitted. */
   releasePolicy?: VaultReleasePolicy;
+  /** Tip-mark plane. Lab illuminate defaults to lab_local; the tip sets shared_tip. */
+  attachment?: SettlementPlane;
 }): Promise<IlluminatedIngress> {
   const { prepared } = params;
   let state = params.state;
@@ -312,12 +323,50 @@ export async function illuminateIngress(params: {
     throw new Error("Shine-in refused: PIX credit requires a Pixel-side ML-DSA gate receipt");
   }
 
+  let tipMark: TipMarkReceipt | undefined;
+  let shineInGateJournal: ShineInGateJournalEntry | undefined;
+  if (pixCredited > 0 && mldsaGateReceipt) {
+    const attachment = params.attachment ?? "lab_local";
+    tipMark = shineInTipMarkFromState(state, mldsaGateReceipt, attachment, releaseTx?.txid);
+    const lock = prepared.request.valueLock;
+    const foreignLock: ShineInForeignLockReceipt | null = lock
+      ? {
+          asset: lock.asset,
+          amount: lock.amount,
+          foreignRef: lock.foreignRef,
+          lockDigest: lock.lockDigest,
+          venue: String(lock.venue),
+        }
+      : null;
+    const canvas = canvasIdOf(state);
+    shineInGateJournal = buildShineInGateJournalEntry({
+      tipIndex: tip.index,
+      tipHash: tip.hash,
+      txid: tipMark.txid,
+      networkId: canvas.networkId,
+      genesisHash: canvas.genesisHash,
+      ownerAddress: prepared.request.ownerAddress,
+      pixCredited,
+      foreignLock,
+      mldsaGateReceipt,
+    });
+  }
+
   const summary =
     prepared.request.kind === "usd_value"
       ? `Shone in $${prepared.request.valueLock?.amount} → ${pixCredited} PIX to ${prepared.request.ownerLocalId} (self-custody). ${prepared.request.name} is in the light.`
       : `${prepared.request.name} (${prepared.request.kind}) is in the light at pixel #${tip.index}. Origin may die; mirrors hold.`;
 
-  return { continuity, state, pixCredited, summary, attestationJson, mldsaGateReceipt };
+  return {
+    continuity,
+    state,
+    pixCredited,
+    summary,
+    attestationJson,
+    mldsaGateReceipt,
+    tipMark,
+    shineInGateJournal,
+  };
 }
 
 /** Presets people actually ask for. */

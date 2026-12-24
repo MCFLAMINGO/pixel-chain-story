@@ -21,13 +21,15 @@ import {
   formatCanvasId,
   type CanvasId,
 } from "./canvas-id";
+import { verifyStoredShineInGate, type MldsaGateReceipt } from "./ula-mldsa";
 
 export type TipMarkKind =
   | "continuity-digest"
   | "kindling"
   | "booth-sale"
   | "booth-till"
-  | "people-pay";
+  | "people-pay"
+  | "shine-in";
 
 export type SettlementPlane = "lab_local" | "node_sidecar" | "shared_tip";
 
@@ -38,6 +40,11 @@ export interface TipMarkReceipt {
   txid: string;
   kind: TipMarkKind;
   attachment: SettlementPlane;
+  /**
+   * Present after a successful value shine-in. People recompute this later
+   * with `verifyStoredShineInGate`. Foreign lock stays a receipt.
+   */
+  mldsaGateReceipt?: MldsaGateReceipt;
 }
 
 export function tipMarkFromState(
@@ -72,7 +79,30 @@ export function settlementHonesty(plane: SettlementPlane): string {
 }
 
 export function tipMarkSummary(mark: TipMarkReceipt): string {
-  return `${mark.kind} · ${settlementHonesty(mark.attachment)} · canvas ${formatCanvasId(mark.canvasId)} · tip #${mark.tipIndex}`;
+  const base = `${mark.kind} · ${settlementHonesty(mark.attachment)} · canvas ${formatCanvasId(mark.canvasId)} · tip #${mark.tipIndex}`;
+  if (mark.mldsaGateReceipt) {
+    return `${base} · shine-in check ${mark.mldsaGateReceipt.commit.slice(0, 16)}…`;
+  }
+  return base;
+}
+
+/**
+ * Tip-mark for a value shine-in, carrying the Pixel-side ML-DSA gate receipt
+ * so a person can recompute it later from this stored mark.
+ */
+export function shineInTipMarkFromState(
+  state: PixelChainState,
+  receipt: MldsaGateReceipt,
+  attachment: SettlementPlane,
+  txid?: string,
+): TipMarkReceipt {
+  const check = verifyStoredShineInGate(receipt);
+  if (!check.ok) {
+    throw new Error(`shine-in tip-mark receipt did not recompute (${check.reason})`);
+  }
+  const mark = tipMarkFromState(state, "shine-in", attachment, txid);
+  mark.mldsaGateReceipt = receipt;
+  return mark;
 }
 
 /** Fetch tip canvas from RPC and assert match before claiming shared_tip. */

@@ -328,6 +328,27 @@ export function startRpcServer(node: PixelLedgerNode, port: number, opts: RpcSer
         }
       }
 
+      /**
+       * Stored Pixel-side ML-DSA gate receipts from value shine-in.
+       * People reload a row and recompute `commit` offline. Foreign lock stays a receipt.
+       */
+      if (req.method === "GET" && url.pathname === "/bridge/gate-receipts") {
+        const txid = url.searchParams.get("txid") ?? undefined;
+        const commit = url.searchParams.get("commit") ?? undefined;
+        const tipRaw = url.searchParams.get("tipIndex");
+        const tipIndex = tipRaw != null && tipRaw !== "" ? Number(tipRaw) : undefined;
+        if (tipIndex != null && !Number.isFinite(tipIndex)) {
+          return json({ ok: false, error: "tipIndex must be a number" }, { status: 400 });
+        }
+        const receipts = node.listShineInGateJournal({ txid, commit, tipIndex });
+        return json({
+          ok: true,
+          foreignLock: "receipt-only",
+          count: receipts.length,
+          receipts,
+        });
+      }
+
       /** Phone-wallet lab bridge — USDC/ETH/wire → PIX (PIXEL_BRIDGE_LAB=1 demo only). */
       if (req.method === "POST" && url.pathname === "/bridge/shine-in") {
         const enabled =

@@ -18,14 +18,14 @@ Lab path instead:
 1. **Native:** sequencer signs PoLS / ULA with ML-DSA (already default birth).
 2. **Twin:** for Ethereum receipt shape that verifies in-EVM today, re-project to keccak-OTS (`createEvmUlaPackage`).
 3. **Gate:** `ULAOffchainMldsaGate` records that a trusted submitter posted `keccak256(pk ‖ messageHash ‖ sig)` **after** off-chain ML-DSA verify in the relayer. This is a **receipt commit**, not on-chain Dilithium.
-4. **Shine-in:** `illuminateIngress` refuses PIX credit unless the tip sequencer **and** vault signer (the real PIX signer) are `PIX-ML-DSA-65`. After a successful illuminate it attaches a Pixel-side `MldsaGateReceipt`. People recompute `commit` offline with `verifyMldsaGateReceiptOffline`. The foreign lock log stays a **receipt only** — foreign verify still never releases master PIX.
+4. **Shine-in:** `illuminateIngress` refuses PIX credit unless the tip sequencer **and** vault signer (the real PIX signer) are `PIX-ML-DSA-65`. After a successful illuminate it attaches a Pixel-side `MldsaGateReceipt` and stores it on the shine-in tip-mark and the tip bridge journal (`bridge-gate-journal.json`, `GET /bridge/gate-receipts`). People reload that stored receipt later and recompute `commit` offline with `verifyStoredShineInGate` / `verifyMldsaGateReceiptOffline`. The foreign lock log stays a **receipt only** — foreign verify still never releases master PIX.
 
 ## Forbidden claims
 
 | Forbidden                         | Allowed                                                                                        |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
 | “On-chain ULA verifies Dilithium” | “Native ULAs verify ML-DSA off-chain; EVM twin is keccak-OTS; commit gate records PQ receipts” |
-| “Quantum-proof bridge”            | “PQ-class Pixel birth; foreign twin verifies hash-OTS; ML-DSA gate is lab / trusted-submitter; shine-in fail-closes unless Pixel signers are ML-DSA” |
+| “Quantum-proof bridge”            | “PQ-class Pixel birth; foreign twin verifies hash-OTS; ML-DSA gate is lab / trusted-submitter; shine-in fail-closes unless Pixel signers are ML-DSA; the Pixel receipt is stored so people can recompute it later” |
 
 ## Tests
 

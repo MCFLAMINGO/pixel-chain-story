@@ -28,6 +28,9 @@ async function main() {
   if (usdc.pixCredited !== 5) throw new Error(`USDC credit want 5 got ${usdc.pixCredited}`);
   if (balanceOf(usdc.state, you.address) !== 5) throw new Error("USDC balance");
   if (!usdc.mldsaGateReceipt) throw new Error("local lab shine-in missing ML-DSA gate receipt");
+  if (!usdc.tipMark?.mldsaGateReceipt || !usdc.shineInGateJournal) {
+    throw new Error("local lab shine-in missing stored gate receipt");
+  }
   console.log("▸ USDC → 5 PIX local lab ✓");
 
   const eth = await shineInLocalLab({

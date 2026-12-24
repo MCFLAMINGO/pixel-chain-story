@@ -61,6 +61,9 @@ import {
   MAX_HELLO_SEQUENCERS,
   MAX_PIXELS_PER_MESSAGE,
   pixelPage,
+  verifyStoredShineInGate,
+  type ShineInGateJournalEntry,
+  type TipMarkReceipt,
 } from "../lib/pixel/index";
 import { createBunGossip } from "./gossip-bun";
 import type { GossipNet, PeerMessage } from "./p2p";
@@ -71,10 +74,12 @@ import {
   loadOrCreateIdentity,
   loadOrCreateTransportKem,
   loadBridgeFeeder,
+  loadBridgeGateJournal,
   loadPeers,
   loadWallet,
   persistIdentityLeaf,
   saveBridgeFeeder,
+  saveBridgeGateJournal,
   saveChain,
   savePeers,
   saveWallet,
@@ -155,6 +160,8 @@ export class PixelLedgerNode {
   lumen!: PersistedLumenBundle;
   /** Ethereum lock digests already shone in (persisted). */
   private bridgeConsumed = new Set<string>();
+  /** Pixel-side ML-DSA gate receipts after value shine-in (persisted). */
+  private bridgeGateJournal: ShineInGateJournalEntry[] = [];
 
   constructor(private opts: NodeOptions) {
     this.datadir = opts.datadir;
@@ -232,6 +239,7 @@ export class PixelLedgerNode {
     this.lastTipChangeAt = Date.now();
     this.lumen = await loadOrSeedLumenModules(this.datadir, TRANSFER_LUMEN);
     this.bridgeConsumed = await loadBridgeFeeder(this.datadir);
+    this.bridgeGateJournal = await loadBridgeGateJournal(this.datadir);
     await this.persist();
 
     const seeds = this.opts.seeds ?? (await loadPeers(this.datadir));
@@ -350,10 +358,44 @@ export class PixelLedgerNode {
       await saveLumenModules(this.datadir, this.lumen);
     }
     await saveBridgeFeeder(this.datadir, this.bridgeConsumed);
+    await saveBridgeGateJournal(this.datadir, this.bridgeGateJournal);
     const identity = await loadIdentity(this.datadir);
     if (identity) {
       await persistIdentityLeaf(this.datadir, identity, this.keypair);
     }
+  }
+
+  /** Persist the Pixel-side gate receipt so a person can re-check it later. */
+  private async recordShineInGateJournal(
+    entry: ShineInGateJournalEntry | undefined,
+  ): Promise<void> {
+    if (!entry) {
+      throw new Error("Shine-in refused: PIX credit requires a stored ML-DSA gate receipt");
+    }
+    const check = verifyStoredShineInGate(entry);
+    if (!check.ok) {
+      throw new Error(`Shine-in refused: stored gate receipt did not recompute (${check.reason})`);
+    }
+    const already = this.bridgeGateJournal.some(
+      (row) =>
+        row.txid === entry.txid || row.mldsaGateReceipt.commit === entry.mldsaGateReceipt.commit,
+    );
+    if (!already) this.bridgeGateJournal.push(entry);
+    await saveBridgeGateJournal(this.datadir, this.bridgeGateJournal);
+  }
+
+  /** Stored shine-in gate receipts — people recompute these offline. */
+  listShineInGateJournal(filter?: {
+    txid?: string;
+    commit?: string;
+    tipIndex?: number;
+  }): ShineInGateJournalEntry[] {
+    return this.bridgeGateJournal.filter((row) => {
+      if (filter?.txid && row.txid !== filter.txid) return false;
+      if (filter?.commit && row.mldsaGateReceipt.commit !== filter.commit) return false;
+      if (filter?.tipIndex != null && row.tipIndex !== filter.tipIndex) return false;
+      return true;
+    });
   }
 
   /** Replace/upsert a Lumen module source and persist beside the chain. */
@@ -566,6 +608,7 @@ export class PixelLedgerNode {
     summary: string;
     canvasId: string | null;
     mldsaGateReceipt?: import("../lib/pixel/ula-mldsa").MldsaGateReceipt;
+    tipMark?: TipMarkReceipt;
   }> {
     const enabled = process.env.PIXEL_BRIDGE_LAB === "1" || process.env.PIXEL_BRIDGE_LAB === "true";
     if (!enabled) {
@@ -600,9 +643,11 @@ export class PixelLedgerNode {
         state: this.chain,
         bridgeVault: this.keypair,
         sequencer: this.keypair,
+        attachment: "shared_tip",
       });
       if (receipt) LockFeeder.consume(feeder, receipt.lockDigest);
       this.chain = res.state;
+      await this.recordShineInGateJournal(res.shineInGateJournal);
       const tip = this.chain.pixels[this.chain.pixels.length - 1]!;
       this.gossip?.broadcast({ type: "pixel", pixel: tip });
       this.noteTipProgress();
@@ -616,6 +661,7 @@ export class PixelLedgerNode {
         summary: res.summary,
         canvasId: snap.canvasId,
         mldsaGateReceipt: res.mldsaGateReceipt,
+        tipMark: res.tipMark,
       };
     });
   }
@@ -640,6 +686,7 @@ export class PixelLedgerNode {
     plane: "shared_tip";
     chainKey: string;
     mldsaGateReceipt?: import("../lib/pixel/ula-mldsa").MldsaGateReceipt;
+    tipMark?: TipMarkReceipt;
   }> {
     const { readEvmBridgeConfig, verifyUsdcLockTx, lockReceiptFromParsed } =
       await import("../lib/pixel/eth-usdc-lock");
@@ -694,10 +741,12 @@ export class PixelLedgerNode {
         state: this.chain,
         bridgeVault: this.keypair,
         sequencer: this.keypair,
+        attachment: "shared_tip",
       });
       LockFeeder.consume(feeder, receipt.lockDigest);
       this.bridgeConsumed.add(digest);
       this.chain = res.state;
+      await this.recordShineInGateJournal(res.shineInGateJournal);
       const tip = this.chain.pixels[this.chain.pixels.length - 1]!;
       this.gossip?.broadcast({ type: "pixel", pixel: tip });
       this.noteTipProgress();
@@ -715,6 +764,7 @@ export class PixelLedgerNode {
         plane: "shared_tip" as const,
         chainKey: cfg.chainKey,
         mldsaGateReceipt: res.mldsaGateReceipt,
+        tipMark: res.tipMark,
       };
     });
   }
