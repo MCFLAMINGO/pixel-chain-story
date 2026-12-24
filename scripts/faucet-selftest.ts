@@ -8,6 +8,7 @@ import { createGenesis, generatePixelKeypair } from "../src/lib/pixel/index";
 import { PixelLedgerNode } from "../src/node/node";
 import { startRpcServer } from "../src/node/rpc-server";
 import { loadOrCreateIdentity, saveChain } from "../src/node/store";
+import { verifyStoredShineInGate, type ShineInGateJournalEntry } from "../src/lib/pixel/ula-mldsa";
 
 const BASE = `/tmp/pixel-faucet-${process.pid}`;
 const RPC = 19_200 + (process.pid % 400);
@@ -73,14 +74,59 @@ async function main() {
       ownerAddress: you.address,
       ownerLocalId: "friend",
     }),
-  }).then((r) => r.json())) as { ok?: boolean; pixCredited?: number; plane?: string };
+  }).then((r) => r.json())) as {
+    ok?: boolean;
+    pixCredited?: number;
+    plane?: string;
+    mldsaGateReceipt?: { commit?: string };
+    tipMark?: { kind?: string; mldsaGateReceipt?: { commit?: string } };
+  };
   if (!bridge.ok || bridge.pixCredited !== 5 || bridge.plane !== "shared_tip") {
     throw new Error(JSON.stringify(bridge));
   }
+  if (!bridge.tipMark?.mldsaGateReceipt || bridge.tipMark.kind !== "shine-in") {
+    throw new Error("tip shine-in missing stored tip-mark gate receipt");
+  }
   console.log("▸ tip bridge USDC → shared_tip ✓");
+
+  const listed = (await fetch(`${base}/bridge/gate-receipts`).then((r) => r.json())) as {
+    ok?: boolean;
+    foreignLock?: string;
+    receipts?: ShineInGateJournalEntry[];
+  };
+  if (!listed.ok || listed.foreignLock !== "receipt-only" || listed.receipts?.length !== 1) {
+    throw new Error(`gate journal ${JSON.stringify(listed)}`);
+  }
+  const stored = verifyStoredShineInGate(listed.receipts[0]!);
+  if (!stored.ok) throw new Error(`tip stored receipt: ${stored.reason}`);
+  console.log("▸ tip journal stores recomputable ML-DSA gate receipt ✓");
 
   server.stop(true);
   node.stop();
+
+  const node2 = new PixelLedgerNode({
+    datadir: BASE,
+    rpcPort: RPC,
+    gossipPort: 0,
+    autoSequenceMs: 0,
+    stallCheckMs: 0,
+  });
+  await node2.start();
+  const server2 = startRpcServer(node2, RPC);
+  await Bun.sleep(80);
+  const reloaded = (await fetch(`${base}/bridge/gate-receipts`).then((r) => r.json())) as {
+    ok?: boolean;
+    receipts?: ShineInGateJournalEntry[];
+  };
+  if (!reloaded.ok || reloaded.receipts?.length !== 1) {
+    throw new Error("journal must survive tip restart");
+  }
+  const afterRestart = verifyStoredShineInGate(reloaded.receipts[0]!);
+  if (!afterRestart.ok) throw new Error(`restart receipt: ${afterRestart.reason}`);
+  console.log("▸ stored receipt still recomputes after tip restart ✓");
+
+  server2.stop(true);
+  node2.stop();
   console.log("\n═══ PASS — tip faucet + bridge ═══");
 }
 

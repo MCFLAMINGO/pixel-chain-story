@@ -1244,6 +1244,12 @@ function WalletPage() {
                           : "lab rail (local)"}
                       </p>
                       <p className="text-xs text-white/55">{w.lastBridge.summary}</p>
+                      {w.lastBridge.gateCommit ? (
+                        <p className="text-xs text-white/55">
+                          Shine-in check {w.lastBridge.gateCommit.slice(0, 16)}… — you can re-check
+                          this later.
+                        </p>
+                      ) : null}
                       {w.lastBridge.lockTx && w.tipBridgeEvm ? (
                         <a
                           className="block text-xs text-emerald-200/80 underline"

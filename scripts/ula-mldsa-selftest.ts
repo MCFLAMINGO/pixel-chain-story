@@ -10,8 +10,10 @@ import { schemeFromSignature, generatePixelKeypair } from "../src/lib/pixel/sche
 import {
   buildMldsaGateReceipt,
   labMldsaUlaChain,
+  parseShineInGateJournalBook,
   projectMldsaUlaToEvmTwin,
   verifyMldsaGateReceiptOffline,
+  verifyStoredShineInGate,
 } from "../src/lib/pixel/ula-mldsa";
 import { illuminateIngress, ingressUsd } from "../src/lib/pixel/worldlight";
 
@@ -65,7 +67,34 @@ async function main() {
   const shineOffline = verifyMldsaGateReceiptOffline(shone.mldsaGateReceipt);
   if (!shineOffline.ok) throw new Error(shineOffline.reason);
   if (balanceOf(shone.state, you.source.address) !== 5) throw new Error("shine-in balance");
+  if (!shone.tipMark?.mldsaGateReceipt) {
+    throw new Error("value shine-in must persist the gate receipt on the tip-mark");
+  }
+  if (shone.tipMark.kind !== "shine-in") throw new Error("shine-in tip-mark kind");
+  if (!shone.shineInGateJournal) {
+    throw new Error("value shine-in must persist the gate receipt on the journal");
+  }
+  const stored = JSON.parse(
+    JSON.stringify({ v: 1, entries: [shone.shineInGateJournal] }),
+  ) as unknown;
+  const reloaded = parseShineInGateJournalBook(stored);
+  if (reloaded.length !== 1) throw new Error("stored journal must reload");
+  const fromStore = verifyStoredShineInGate(reloaded[0]!);
+  if (!fromStore.ok) throw new Error(`stored receipt recompute: ${fromStore.reason}`);
+  const fromMark = verifyStoredShineInGate(shone.tipMark.mldsaGateReceipt);
+  if (!fromMark.ok) throw new Error(`tip-mark receipt recompute: ${fromMark.reason}`);
+  const tamperedStore = {
+    ...reloaded[0]!,
+    mldsaGateReceipt: { ...reloaded[0]!.mldsaGateReceipt, commit: "00".repeat(32) },
+  };
+  if (verifyStoredShineInGate(tamperedStore as (typeof reloaded)[0]).ok) {
+    throw new Error("tampered stored commit must fail offline recompute");
+  }
+  if (!reloaded[0]!.foreignLock?.lockDigest) {
+    throw new Error("journal must keep the foreign lock as a receipt");
+  }
   console.log("▸ shine-in credit attaches recomputable ML-DSA gate receipt ✓");
+  console.log("▸ stored tip-mark / journal receipt recomputes offline ✓");
 
   // OTS-only / undeclared vault+sequencer must not credit.
   const ots = await generateLightKeypair();

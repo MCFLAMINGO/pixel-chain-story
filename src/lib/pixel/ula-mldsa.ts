@@ -189,6 +189,193 @@ export async function buildMldsaGateReceipt(
  * This checks digest binding (pk hash, sig hash, messageHash32, commit).
  * Full ML-DSA verify of the light proof still needs the signed attestation.
  */
+/**
+ * Foreign lock stored with a shine-in journal row. Receipt only — never spend
+ * authority, and never a substitute for the Pixel vault.
+ */
+export interface ShineInForeignLockReceipt {
+  asset: string;
+  amount: number;
+  foreignRef: string;
+  lockDigest: string;
+  venue: string;
+}
+
+/**
+ * Pixel-side ML-DSA gate receipt bound to the tip after a successful value shine-in.
+ * People reload this later and recompute `commit` offline. Foreign lock stays a receipt.
+ */
+export interface ShineInGateJournalEntry {
+  v: 1;
+  recordedAt: number;
+  tipIndex: number;
+  tipHash: string;
+  txid: string;
+  networkId: number;
+  genesisHash: string;
+  ownerAddress: string;
+  pixCredited: number;
+  /** Foreign lock receipt. Checking this row never releases master PIX. */
+  foreignLock: ShineInForeignLockReceipt | null;
+  mldsaGateReceipt: MldsaGateReceipt;
+}
+
+export function buildShineInGateJournalEntry(params: {
+  recordedAt?: number;
+  tipIndex: number;
+  tipHash: string;
+  txid: string;
+  networkId: number;
+  genesisHash: string;
+  ownerAddress: string;
+  pixCredited: number;
+  foreignLock: ShineInForeignLockReceipt | null;
+  mldsaGateReceipt: MldsaGateReceipt;
+}): ShineInGateJournalEntry {
+  if (!(params.pixCredited > 0)) {
+    throw new Error("shine-in journal requires a value credit");
+  }
+  const offline = verifyMldsaGateReceiptOffline(params.mldsaGateReceipt);
+  if (!offline.ok) {
+    throw new Error(`shine-in journal receipt did not recompute (${offline.reason})`);
+  }
+  return {
+    v: 1,
+    recordedAt: params.recordedAt ?? Date.now(),
+    tipIndex: params.tipIndex,
+    tipHash: params.tipHash,
+    txid: params.txid,
+    networkId: params.networkId,
+    genesisHash: params.genesisHash,
+    ownerAddress: params.ownerAddress,
+    pixCredited: params.pixCredited,
+    foreignLock: params.foreignLock,
+    mldsaGateReceipt: params.mldsaGateReceipt,
+  };
+}
+
+/**
+ * Offline recompute from a stored journal row or tip-mark receipt.
+ * Digest binding only — full light-proof ML-DSA verify still needs the attestation.
+ * A matching foreign lock on the row does not move PIX.
+ */
+export function verifyStoredShineInGate(
+  stored: ShineInGateJournalEntry | MldsaGateReceipt,
+): { ok: true } | { ok: false; reason: string } {
+  const receipt =
+    "mldsaGateReceipt" in stored && stored.mldsaGateReceipt
+      ? stored.mldsaGateReceipt
+      : (stored as MldsaGateReceipt);
+  if ("pixCredited" in stored && stored.v === 1) {
+    if (!(stored.pixCredited > 0)) {
+      return { ok: false, reason: "stored shine-in journal has no value credit" };
+    }
+    if (!stored.mldsaGateReceipt) {
+      return { ok: false, reason: "stored shine-in journal is missing the ML-DSA gate receipt" };
+    }
+  }
+  return verifyMldsaGateReceiptOffline(receipt);
+}
+
+function asForeignLock(raw: unknown): ShineInForeignLockReceipt | null {
+  if (raw == null) return null;
+  if (typeof raw !== "object") return null;
+  const lock = raw as Record<string, unknown>;
+  if (
+    typeof lock.asset !== "string" ||
+    typeof lock.amount !== "number" ||
+    typeof lock.foreignRef !== "string" ||
+    typeof lock.lockDigest !== "string"
+  ) {
+    return null;
+  }
+  return {
+    asset: lock.asset,
+    amount: lock.amount,
+    foreignRef: lock.foreignRef,
+    lockDigest: lock.lockDigest,
+    venue: typeof lock.venue === "string" ? lock.venue : "other",
+  };
+}
+
+function asMldsaGateReceipt(raw: unknown): MldsaGateReceipt | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.alg !== ULA_MLDSA_GATE_ALG) return null;
+  const keys = [
+    "mldsaPkHash",
+    "messageHash",
+    "commitMessageHash32",
+    "sigHash",
+    "commit",
+    "lightProofSignature",
+    "sequencerPublicKey",
+    "sequencerAddress",
+  ] as const;
+  for (const k of keys) {
+    if (typeof r[k] !== "string" || !(r[k] as string).length) return null;
+  }
+  return {
+    alg: ULA_MLDSA_GATE_ALG,
+    mldsaPkHash: r.mldsaPkHash as Hex,
+    messageHash: r.messageHash as Hex,
+    commitMessageHash32: r.commitMessageHash32 as Hex,
+    sigHash: r.sigHash as Hex,
+    commit: r.commit as Hex,
+    lightProofSignature: r.lightProofSignature as string,
+    sequencerPublicKey: r.sequencerPublicKey as Hex,
+    sequencerAddress: r.sequencerAddress as string,
+  };
+}
+
+/** Parse one journal row. Returns null when the shape is unusable. */
+export function parseShineInGateJournalEntry(raw: unknown): ShineInGateJournalEntry | null {
+  if (!raw || typeof raw !== "object") return null;
+  const e = raw as Record<string, unknown>;
+  if (e.v !== 1) return null;
+  const receipt = asMldsaGateReceipt(e.mldsaGateReceipt);
+  if (!receipt) return null;
+  if (
+    typeof e.recordedAt !== "number" ||
+    typeof e.tipIndex !== "number" ||
+    typeof e.tipHash !== "string" ||
+    typeof e.txid !== "string" ||
+    typeof e.networkId !== "number" ||
+    typeof e.genesisHash !== "string" ||
+    typeof e.ownerAddress !== "string" ||
+    typeof e.pixCredited !== "number"
+  ) {
+    return null;
+  }
+  const entry: ShineInGateJournalEntry = {
+    v: 1,
+    recordedAt: e.recordedAt,
+    tipIndex: e.tipIndex,
+    tipHash: e.tipHash,
+    txid: e.txid,
+    networkId: e.networkId,
+    genesisHash: e.genesisHash,
+    ownerAddress: e.ownerAddress,
+    pixCredited: e.pixCredited,
+    foreignLock: asForeignLock(e.foreignLock),
+    mldsaGateReceipt: receipt,
+  };
+  return verifyStoredShineInGate(entry).ok ? entry : null;
+}
+
+/** Load a persisted journal book. Drops rows that do not recompute. */
+export function parseShineInGateJournalBook(raw: unknown): ShineInGateJournalEntry[] {
+  if (!raw || typeof raw !== "object") return [];
+  const book = raw as { v?: unknown; entries?: unknown };
+  if (book.v !== 1 || !Array.isArray(book.entries)) return [];
+  const out: ShineInGateJournalEntry[] = [];
+  for (const row of book.entries) {
+    const parsed = parseShineInGateJournalEntry(row);
+    if (parsed) out.push(parsed);
+  }
+  return out;
+}
+
 export function verifyMldsaGateReceiptOffline(
   receipt: MldsaGateReceipt,
 ): { ok: true } | { ok: false; reason: string } {

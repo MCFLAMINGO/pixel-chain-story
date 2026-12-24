@@ -4,7 +4,7 @@
 
 **Custody law:** foreign chain holds receipts only; Pixel holds the vault; foreign verify alone never releases master PIX. Enforced in `illuminateIngress` + `bun run test:bridge-custody`.
 
-**Pixel-side ML-DSA gate on shine-in:** `illuminateIngress` fail-closes unless the tip sequencer and vault signer are `PIX-ML-DSA-65`. A successful value shine-in attaches a Pixel `MldsaGateReceipt` people can recompute offline. This is **not** on-chain Dilithium verify.
+**Pixel-side ML-DSA gate on shine-in:** `illuminateIngress` fail-closes unless the tip sequencer and vault signer are `PIX-ML-DSA-65`. A successful value shine-in stores a Pixel `MldsaGateReceipt` on the tip-mark and the tip bridge journal so people can reload it later and recompute offline (`GET /bridge/gate-receipts`). This is **not** on-chain Dilithium verify. Foreign lock stays a receipt only.
 
 **Forbidden claim:** production mainnet USDC movement / “Visa on Pixel.” Pixel is **not** an ETH L2 — foreign chains are ingress venues only.
 
@@ -25,7 +25,7 @@ verify Locked log → illuminateIngress (ML-DSA sequencer + vault) → PIX on pa
 | Piece                                         | Status                                                      |
 | --------------------------------------------- | ----------------------------------------------------------- |
 | Tip verify + consume digests                  | **shipped** (`shineInFromUsdcLockTx`, `bridge-feeder.json`) |
-| Pixel-side ML-DSA gate on shine-in            | **shipped** — fail-closed `PIX-ML-DSA-65`; receipt recompute offline |
+| Pixel-side ML-DSA gate on shine-in            | **shipped** — fail-closed `PIX-ML-DSA-65`; receipt stored on tip-mark / journal and recompute offline |
 | Phone Bridge UI (Rabby / MetaMask + paste tx) | **live** — tip `/health.bridgeEvm` + first public shine-in  |
 | Venues (presets)                              | Sepolia · Base Sepolia · Polygon Amoy · Arbitrum Sepolia    |
 | Lab open shine-in                             | Still behind `PIXEL_BRIDGE_LAB=1` (demo; `lab: true`)       |

@@ -22,6 +22,7 @@ import {
   verifyAttestation,
   verifyEvmUlaPackage,
   verifyMldsaGateReceiptOffline,
+  verifyStoredShineInGate,
   type EvmOtsSignature,
   type EvmUlaPackage,
   type PreparedIngress,
@@ -174,6 +175,11 @@ async function main() {
   }
   const bound = verifyMldsaGateReceiptOffline(res.mldsaGateReceipt);
   if (!bound.ok) throw new Error(`gate binding: ${bound.reason}`);
+  if (!res.shineInGateJournal || !res.tipMark?.mldsaGateReceipt) {
+    throw new Error("value shine-in must store the gate receipt on tip-mark / journal");
+  }
+  const stored = verifyStoredShineInGate(res.shineInGateJournal);
+  if (!stored.ok) throw new Error(`stored gate receipt: ${stored.reason}`);
   console.log("▸ LockFeeder + illuminateIngress → +5 PIX + ML-DSA gate receipt ✓");
 
   // Native attestation verify is still receipt-only — it must not move PIX.
@@ -188,6 +194,19 @@ async function main() {
     throw new Error("native attestation verify moved Pixel balance — custody law broken");
   }
   console.log("▸ native attestation verify alone → Δbalance=0 ✓");
+
+  // Stored journal / tip-mark recompute is still receipt-only — it must not move PIX.
+  const storedAgain = verifyStoredShineInGate(res.shineInGateJournal);
+  if (!storedAgain.ok) throw new Error(storedAgain.reason);
+  const markAgain = verifyStoredShineInGate(res.tipMark.mldsaGateReceipt);
+  if (!markAgain.ok) throw new Error(markAgain.reason);
+  if (res.shineInGateJournal.foreignLock == null) {
+    throw new Error("foreign lock must remain a stored receipt");
+  }
+  if (balanceOf(state, you.source.address) !== after) {
+    throw new Error("stored gate receipt recompute moved Pixel balance — custody law broken");
+  }
+  console.log("▸ stored gate receipt recompute alone → Δbalance=0 ✓");
 
   // (c2) Credit path with hash-OTS vault/sequencer must fail closed; balances stay put.
   const otsVault = await generateLightKeypair();

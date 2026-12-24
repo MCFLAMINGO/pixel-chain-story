@@ -16,7 +16,8 @@ import {
   type LightKeypair,
 } from "./crypto";
 import { generatePixelKeypair } from "./scheme";
-import type { MldsaGateReceipt } from "./ula-mldsa";
+import type { MldsaGateReceipt, ShineInGateJournalEntry } from "./ula-mldsa";
+import type { TipMarkReceipt } from "./tip-mark";
 import { balanceOf, createGenesis, type PixelChainState } from "./chain";
 import { LockFeeder, type FeederState, type LocalUsdcRail, type LockReceipt } from "./lock-feeder";
 import {
@@ -151,6 +152,8 @@ export async function shineInLocalLab(params: {
   state: PixelChainState;
   vault: LightKeypair;
   mldsaGateReceipt?: MldsaGateReceipt;
+  tipMark?: TipMarkReceipt;
+  shineInGateJournal?: ShineInGateJournalEntry;
 }> {
   const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   const state = await createGenesis(vault);
@@ -166,6 +169,7 @@ export async function shineInLocalLab(params: {
     state,
     bridgeVault: vault,
     sequencer: vault,
+    attachment: "lab_local",
   });
   if (receipt) LockFeeder.consume(feeder, receipt.lockDigest);
   return {
@@ -176,6 +180,8 @@ export async function shineInLocalLab(params: {
     state: res.state,
     vault,
     mldsaGateReceipt: res.mldsaGateReceipt,
+    tipMark: res.tipMark,
+    shineInGateJournal: res.shineInGateJournal,
   };
 }
 
@@ -191,6 +197,7 @@ export type TipShineInResult = {
   lockTx?: string;
   humanUsd?: number;
   mldsaGateReceipt?: MldsaGateReceipt;
+  tipMark?: TipMarkReceipt;
 };
 
 /** Call tip `POST /bridge/shine-in-lock` — verified eth Locked → PIX. */
@@ -272,6 +279,7 @@ export async function shineInForPhoneWallet(params: {
       lockTx?: string;
       humanUsd?: number;
       mldsaGateReceipt?: MldsaGateReceipt;
+      tipMark?: TipMarkReceipt;
     }
 > {
   if (params.rpc?.trim()) {
@@ -306,5 +314,6 @@ export async function shineInForPhoneWallet(params: {
     summary: `${local.summary} (local lab rail — tip had no /bridge/shine-in)`,
     canvasId: null,
     mldsaGateReceipt: local.mldsaGateReceipt,
+    tipMark: local.tipMark,
   };
 }

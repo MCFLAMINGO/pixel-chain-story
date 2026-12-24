@@ -8,6 +8,7 @@ import {
   deserializeChain,
   generatePixelKeypair,
   hexToBytes,
+  parseShineInGateJournalBook,
   resolveSchemeId,
   OTS_CURSOR_UNKNOWN,
   restoreLightKeypair,
@@ -16,6 +17,7 @@ import {
   type PixelChainState,
   type SchemeId,
   type SerializedChain,
+  type ShineInGateJournalEntry,
 } from "../lib/pixel/index";
 import { generateKemKeypair, TRANSPORT_KEM, type KemKeypair } from "../lib/pixel/transport-kem";
 import {
@@ -270,6 +272,33 @@ export async function loadBridgeFeeder(datadir: string): Promise<Set<string>> {
     return new Set(book.consumed ?? []);
   } catch {
     return new Set();
+  }
+}
+
+/**
+ * Pixel-side ML-DSA gate receipts after value shine-in.
+ * People reload a row later and recompute the commit offline.
+ * Foreign lock fields are receipts only.
+ */
+export type BridgeGateJournalBook = {
+  v: 1;
+  entries: ShineInGateJournalEntry[];
+};
+
+export async function saveBridgeGateJournal(
+  datadir: string,
+  entries: ShineInGateJournalEntry[],
+): Promise<void> {
+  const book: BridgeGateJournalBook = { v: 1, entries };
+  await writeJsonAtomic(join(datadir, "bridge-gate-journal.json"), book);
+}
+
+export async function loadBridgeGateJournal(datadir: string): Promise<ShineInGateJournalEntry[]> {
+  try {
+    const raw = await readFile(join(datadir, "bridge-gate-journal.json"), "utf8");
+    return parseShineInGateJournalBook(JSON.parse(raw));
+  } catch {
+    return [];
   }
 }
 

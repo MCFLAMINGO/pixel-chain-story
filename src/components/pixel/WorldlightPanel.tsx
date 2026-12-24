@@ -86,7 +86,7 @@ export function WorldlightPanel() {
           `raw ${receipt.amountRaw} · digest ${receipt.lockDigest.slice(0, 16)}…\n` +
           `${res.summary}\nYour PIX: ${b}` +
           (res.mldsaGateReceipt
-            ? `\nPixel ML-DSA gate commit ${res.mldsaGateReceipt.commit.slice(0, 16)}… (recompute offline; foreign lock stays a receipt)`
+            ? `\nShine-in check ${res.mldsaGateReceipt.commit.slice(0, 16)}… — you can re-check this later. Foreign lock stays a receipt.`
             : ""),
       );
     } catch (e) {
@@ -129,7 +129,7 @@ export function WorldlightPanel() {
         `Bank wire ${receipt.foreignRef}\n` +
           `${res.summary}\nYour PIX: ${b}` +
           (res.mldsaGateReceipt
-            ? `\nPixel ML-DSA gate commit ${res.mldsaGateReceipt.commit.slice(0, 16)}… (recompute offline; foreign lock stays a receipt)`
+            ? `\nShine-in check ${res.mldsaGateReceipt.commit.slice(0, 16)}… — you can re-check this later. Foreign lock stays a receipt.`
             : ""),
       );
     } catch (e) {

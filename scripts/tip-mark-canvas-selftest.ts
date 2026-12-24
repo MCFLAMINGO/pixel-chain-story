@@ -26,6 +26,10 @@ import {
   kindleAccept,
   forgePersonalSource,
   unlockPersonalSource,
+  generatePixelKeypair,
+  illuminateIngress,
+  ingressUsd,
+  verifyStoredShineInGate,
 } from "../src/lib/pixel";
 import { settleBoothCheckoutOnPixel } from "../src/lib/pixel/continuity-settlement";
 
@@ -127,6 +131,28 @@ async function main() {
   if (kindled.tipMark.kind !== "kindling") throw new Error("kindling mark");
   if (kindled.tipMark.attachment !== "lab_local") throw new Error("kindling plane");
   console.log("▸ Kindling tip mark ✓", kindled.tipMark.tipIndex);
+
+  // Value shine-in stores the Pixel ML-DSA gate receipt on the tip-mark.
+  const shineYou = await forgePersonalSource("shine-mark");
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
+  const shineGenesis = await createGenesis(vault);
+  const prepared = await ingressUsd(
+    5,
+    { address: shineYou.source.address, localId: "shine-mark" },
+    "tip-mark-shine-5",
+  );
+  const shone = await illuminateIngress({
+    prepared,
+    state: shineGenesis,
+    bridgeVault: vault,
+    sequencer: vault,
+  });
+  if (!shone.tipMark?.mldsaGateReceipt) throw new Error("shine-in tip-mark missing gate receipt");
+  if (shone.tipMark.kind !== "shine-in") throw new Error("shine-in tip mark kind");
+  if (shone.tipMark.attachment !== "lab_local") throw new Error("lab shine-in plane");
+  const stored = verifyStoredShineInGate(shone.tipMark.mldsaGateReceipt);
+  if (!stored.ok) throw new Error(`tip-mark stored receipt: ${stored.reason}`);
+  console.log("▸ shine-in tip mark stores recomputable gate receipt ✓", shone.tipMark.tipIndex);
 
   console.log("\n═══ TIP MARK + CANVAS ID PASS ═══");
 }

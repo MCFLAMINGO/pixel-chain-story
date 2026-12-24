@@ -45,6 +45,9 @@ async function main() {
   if (!res.mldsaGateReceipt) throw new Error("value shine-in missing ML-DSA gate receipt");
   const offline = verifyMldsaGateReceiptOffline(res.mldsaGateReceipt);
   if (!offline.ok) throw new Error(`gate receipt offline: ${offline.reason}`);
+  if (!res.tipMark?.mldsaGateReceipt || !res.shineInGateJournal) {
+    throw new Error("value shine-in must store the gate receipt on tip-mark / journal");
+  }
   console.log("▸ $5 →", bal, "PIX on Personal Source + ML-DSA gate receipt ✓");
 
   // mcflamingo.com — continuity, no PIX required
