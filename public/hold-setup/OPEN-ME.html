@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PIXEL — hold a verified copy</title>
+    <style>
+      :root {
+        --bg0: #0c1210;
+        --bg1: #15201a;
+        --ink: #e8f0ea;
+        --mute: #8fa094;
+        --accent: #3dcf7a;
+        --font-display: "Iowan Old Style", Palatino, Georgia, serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 700px at 15% -10%, #1b3a2a 0%, transparent 55%),
+          linear-gradient(165deg, var(--bg0), var(--bg1) 55%, #0a0f0d);
+        font-family: var(--font-display);
+      }
+      main {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 3.5rem 1.5rem 4rem;
+      }
+      .brand {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 1rem 0 0;
+        font-size: clamp(2.4rem, 8vw, 3.4rem);
+        line-height: 1.05;
+      }
+      .lead,
+      .steps,
+      .not {
+        color: var(--mute);
+        line-height: 1.5;
+      }
+      .pin {
+        margin-top: 1.5rem;
+        padding: 0.9rem 1rem;
+        border-left: 3px solid var(--accent);
+        background: rgba(61, 207, 122, 0.06);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+      .steps {
+        padding-left: 1.2rem;
+      }
+      code {
+        font-family: var(--font-mono);
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">Pixel · one Earth</p>
+      <h1>Hold a verified copy</h1>
+      <p class="lead">
+        You already downloaded the pack. Run the starter for your computer. Then press the buttons.
+      </p>
+      <div class="pin">
+        Confirm out loud:<br />
+        network 20553 · genesis f1d193f62d54e982…
+      </div>
+      <ol class="steps">
+        <li>Keep this folder together.</li>
+        <li><strong>Windows:</strong> double-click <code>start-hold.bat</code></li>
+        <li><strong>Mac / Linux:</strong> <code>bash start-hold.sh</code></li>
+        <li>Press Open, Join the public tip, Check every pixel, Seal the key, Done.</li>
+      </ol>
+      <p class="not">
+        Phone hold and send stay on the wallet. Joining does not pay PIX. This pack joins the one
+        crowned Earth.
+      </p>
+    </main>
+  </body>
+</html>

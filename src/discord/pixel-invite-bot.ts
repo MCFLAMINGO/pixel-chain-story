@@ -34,13 +34,12 @@ Phone (everyone):
 4. Tip must show genesis starting with: ${CROWNED_GENESIS_PREFIX}
    Public tip: ${TIP}
 
-Laptop (hold a verified copy — buttons):
-  bun install
-  bun run hold
+Laptop (hold a verified copy — download, then buttons):
+  Open ${SITE}/hold → Download Hold Pixel
+  Open the pack → press the starter
   Press: Open → Join the public tip → Check every pixel → Seal the key → Done
   Read genesis back: ${CROWNED_GENESIS_PREFIX}
   networkId ${CROWNED_NETWORK_ID}
-  Site door: ${SITE}/hold
 
 NEVER run: pixel init
 That forges a private notebook, not Pixel.

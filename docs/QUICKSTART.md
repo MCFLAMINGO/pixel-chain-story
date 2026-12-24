@@ -12,16 +12,9 @@
 
 Discord paste: [`demos/friend-invite.md`](./demos/friend-invite.md) · bot: [`demos/discord-bot.md`](./demos/discord-bot.md)
 
-## B. Friend hold (laptop) — buttons
+## B. Friend hold (laptop) — download, then buttons
 
-Open the folder, then press buttons. Friend note: [`demos/friend-hold.md`](./demos/friend-hold.md) · site [`/hold`](/hold).
-
-```bash
-git clone https://github.com/MCFLAMINGO/pixel-chain-story
-cd pixel-chain-story
-bun install
-bun run hold
-```
+Open [`/hold`](/hold), download **Hold Pixel**, open the pack, press the starter. Friend note: [`demos/friend-hold.md`](./demos/friend-hold.md).
 
 Screens: Open → Join the public tip → Check every pixel → Seal the key → Done. Confirm genesis starts with **`f1d193f62d54e982`**.
 
