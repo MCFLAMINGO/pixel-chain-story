@@ -22,7 +22,7 @@ import {
   type PixelChainState,
 } from "./chain";
 import { bytesToHex, hexToBytes, type Hex, type LightKeypair } from "./crypto";
-import { generatePixelKeypair } from "./scheme";
+import { generatePixelKeypair, schemeFromSignature, type SchemeId } from "./scheme";
 import {
   createEvmUlaPackage,
   generateEvmOtsKeypair,
@@ -32,6 +32,46 @@ import {
 import { parseMldsaSignatureJson } from "./validators";
 
 export const ULA_MLDSA_GATE_ALG = "PIX-ML-DSA-65-OFFCHAIN-GATE" as const;
+
+/** Bridge credits fail-closed unless Pixel signers use this scheme. */
+export const SHINE_IN_MLDSA_SCHEME: SchemeId = "PIX-ML-DSA-65";
+
+/** Undeclared keys are hash-OTS (legacy lab default), never assumed ML-DSA. */
+export function schemeOfKeypair(keypair: LightKeypair): SchemeId {
+  return keypair.scheme ?? "PIX-HASH-OTS-128";
+}
+
+/**
+ * Shine-in / illuminateIngress refuses hash-OTS and unknown schemes.
+ * Vault is the real PIX signer; sequencer signs the tip light proof.
+ */
+export function assertShineInMldsaSigners(params: {
+  sequencer: LightKeypair;
+  bridgeVault: LightKeypair;
+}): void {
+  const sequencerScheme = schemeOfKeypair(params.sequencer);
+  if (sequencerScheme !== SHINE_IN_MLDSA_SCHEME) {
+    throw new Error(
+      `Shine-in refused: tip sequencer scheme ${sequencerScheme} is not ${SHINE_IN_MLDSA_SCHEME}`,
+    );
+  }
+  const vaultScheme = schemeOfKeypair(params.bridgeVault);
+  if (vaultScheme !== SHINE_IN_MLDSA_SCHEME) {
+    throw new Error(
+      `Shine-in refused: vault signer scheme ${vaultScheme} is not ${SHINE_IN_MLDSA_SCHEME}`,
+    );
+  }
+}
+
+/** After signing, refuse credit if a produced signature is not ML-DSA. */
+export function assertShineInMldsaSignature(signatureJson: string, role: string): void {
+  const alg = schemeFromSignature(signatureJson);
+  if (alg !== SHINE_IN_MLDSA_SCHEME) {
+    throw new Error(
+      `Shine-in refused: ${role} signature scheme ${alg ?? "unknown"} is not ${SHINE_IN_MLDSA_SCHEME}`,
+    );
+  }
+}
 
 export interface MldsaGateReceipt {
   alg: typeof ULA_MLDSA_GATE_ALG;
@@ -142,6 +182,44 @@ export async function buildMldsaGateReceipt(
     sequencerAddress: att.lightProof.sequencerAddress,
   };
   return { ok: true, receipt };
+}
+
+/**
+ * Recompute a gate receipt offline from its own fields.
+ * This checks digest binding (pk hash, sig hash, messageHash32, commit).
+ * Full ML-DSA verify of the light proof still needs the signed attestation.
+ */
+export function verifyMldsaGateReceiptOffline(
+  receipt: MldsaGateReceipt,
+): { ok: true } | { ok: false; reason: string } {
+  if (receipt.alg !== ULA_MLDSA_GATE_ALG) {
+    return { ok: false, reason: "receipt alg is not the Pixel ML-DSA gate" };
+  }
+  if (!parseMldsaSignatureJson(receipt.lightProofSignature)) {
+    return { ok: false, reason: "receipt signature failed ML-DSA schema / size check" };
+  }
+  try {
+    if (mldsaPkHash(receipt.sequencerPublicKey) !== receipt.mldsaPkHash) {
+      return { ok: false, reason: "mldsaPkHash does not match sequencerPublicKey" };
+    }
+    if (sigHash(receipt.lightProofSignature) !== receipt.sigHash) {
+      return { ok: false, reason: "sigHash does not match lightProofSignature" };
+    }
+    if (gateMessageHash32(receipt.messageHash) !== receipt.commitMessageHash32) {
+      return { ok: false, reason: "commitMessageHash32 does not match messageHash" };
+    }
+    const commit = mldsaGateCommit({
+      publicKey: receipt.sequencerPublicKey,
+      messageHash: receipt.messageHash,
+      signature: receipt.lightProofSignature,
+    });
+    if (commit !== receipt.commit) {
+      return { ok: false, reason: "commit does not match keccak256(pk ‖ messageHash ‖ sig)" };
+    }
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : "receipt recompute failed" };
+  }
+  return { ok: true };
 }
 
 /** Lab helper: ML-DSA genesis → transfer → native ULA. */

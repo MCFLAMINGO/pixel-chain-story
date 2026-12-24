@@ -10,12 +10,13 @@
 import {
   assertPixelAddress,
   bytesToHex,
-  generateLightKeypair,
   randomBytes,
   sha512Hex,
   type Hex,
   type LightKeypair,
 } from "./crypto";
+import { generatePixelKeypair } from "./scheme";
+import type { MldsaGateReceipt } from "./ula-mldsa";
 import { balanceOf, createGenesis, type PixelChainState } from "./chain";
 import { LockFeeder, type FeederState, type LocalUsdcRail, type LockReceipt } from "./lock-feeder";
 import {
@@ -149,8 +150,9 @@ export async function shineInLocalLab(params: {
   tipIndex: number;
   state: PixelChainState;
   vault: LightKeypair;
+  mldsaGateReceipt?: MldsaGateReceipt;
 }> {
-  const vault = await generateLightKeypair();
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   const state = await createGenesis(vault);
   const rail = LockFeeder.createRail();
   const feeder = LockFeeder.createState();
@@ -173,6 +175,7 @@ export async function shineInLocalLab(params: {
     tipIndex: res.state.pixels.length - 1,
     state: res.state,
     vault,
+    mldsaGateReceipt: res.mldsaGateReceipt,
   };
 }
 
@@ -187,6 +190,7 @@ export type TipShineInResult = {
   lab?: boolean;
   lockTx?: string;
   humanUsd?: number;
+  mldsaGateReceipt?: MldsaGateReceipt;
 };
 
 /** Call tip `POST /bridge/shine-in-lock` — verified eth Locked → PIX. */
@@ -267,6 +271,7 @@ export async function shineInForPhoneWallet(params: {
       lab?: boolean;
       lockTx?: string;
       humanUsd?: number;
+      mldsaGateReceipt?: MldsaGateReceipt;
     }
 > {
   if (params.rpc?.trim()) {
@@ -300,5 +305,6 @@ export async function shineInForPhoneWallet(params: {
     balance: balanceOf(local.state, params.ownerAddress),
     summary: `${local.summary} (local lab rail — tip had no /bridge/shine-in)`,
     canvasId: null,
+    mldsaGateReceipt: local.mldsaGateReceipt,
   };
 }

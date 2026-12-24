@@ -8,7 +8,7 @@ import {
   balanceOf,
   createGenesis,
   forgePersonalSource,
-  generateLightKeypair,
+  generatePixelKeypair,
   illuminateIngress,
 } from "../src/lib/pixel";
 
@@ -16,7 +16,7 @@ async function main() {
   console.log("═══ LOCK FEEDER → WORLDLIGHT ═══\n");
 
   const you = await forgePersonalSource("you");
-  const vault = await generateLightKeypair();
+  const vault = await generatePixelKeypair("PIX-ML-DSA-65");
   let state = await createGenesis(vault);
   const feeder = LockFeeder.createState();
 
@@ -49,6 +49,7 @@ async function main() {
   LockFeeder.consume(feeder, usdcReceipt.lockDigest);
   state = res.state;
   if (balanceOf(state, you.source.address) !== 5) throw new Error("usdc shine-in bal");
+  if (!res.mldsaGateReceipt) throw new Error("USDC shine-in missing ML-DSA gate receipt");
   console.log("▸ USDC → 5 PIX on Personal Source ✓");
 
   // Replay must fail

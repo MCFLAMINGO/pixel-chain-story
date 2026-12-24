@@ -4,6 +4,8 @@
 
 **Custody law:** foreign chain holds receipts only; Pixel holds the vault; foreign verify alone never releases master PIX. Enforced in `illuminateIngress` + `bun run test:bridge-custody`.
 
+**Pixel-side ML-DSA gate on shine-in:** `illuminateIngress` fail-closes unless the tip sequencer and vault signer are `PIX-ML-DSA-65`. A successful value shine-in attaches a Pixel `MldsaGateReceipt` people can recompute offline. This is **not** on-chain Dilithium verify.
+
 **Forbidden claim:** production mainnet USDC movement / “Visa on Pixel.” Pixel is **not** an ETH L2 — foreign chains are ingress venues only.
 
 ---
@@ -17,12 +19,13 @@ Phone /wallet → paste tx  (or Lock USDC MetaMask)
         ↓
 Tip POST /bridge/shine-in-lock
         ↓
-verify Locked log → illuminateIngress → PIX on pay face
+verify Locked log → illuminateIngress (ML-DSA sequencer + vault) → PIX on pay face + Pixel gate receipt
 ```
 
 | Piece                                         | Status                                                      |
 | --------------------------------------------- | ----------------------------------------------------------- |
 | Tip verify + consume digests                  | **shipped** (`shineInFromUsdcLockTx`, `bridge-feeder.json`) |
+| Pixel-side ML-DSA gate on shine-in            | **shipped** — fail-closed `PIX-ML-DSA-65`; receipt recompute offline |
 | Phone Bridge UI (Rabby / MetaMask + paste tx) | **live** — tip `/health.bridgeEvm` + first public shine-in  |
 | Venues (presets)                              | Sepolia · Base Sepolia · Polygon Amoy · Arbitrum Sepolia    |
 | Lab open shine-in                             | Still behind `PIXEL_BRIDGE_LAB=1` (demo; `lab: true`)       |
@@ -64,7 +67,7 @@ Legacy `PIXEL_USDC_LOCK_SEPOLIA` / `PIXEL_BRIDGE_SEPOLIA` still read.
 | Polygon Amoy     | _pending_                                                                                               | _pending_                                                                                                | _pending_                                                                                                                 | _pending_          | POL gas                                                                           |
 | Arbitrum Sepolia | _pending_                                                                                               | _pending_                                                                                                | _pending_                                                                                                                 | _pending_          |                                                                                   |
 
-**Claim now:** Sepolia MockUSDC lock → tip verify `Locked` → native PIX on crowned tip (public links above). **Still forbidden:** mainnet USDC / “Visa on Pixel.”
+**Claim now:** Sepolia MockUSDC lock → tip verify `Locked` → native PIX on crowned tip (public links above), with Pixel-side ML-DSA shine-in gate. **Still forbidden:** mainnet USDC / “Visa on Pixel” / on-chain Dilithium.
 
 ---
 
