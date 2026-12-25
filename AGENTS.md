@@ -59,7 +59,8 @@ Truth badges: `pix_protocolInfo.gates` and `.quantum`. Match every public senten
 | `/hold`                     | Front door — phone wallet, laptop buttons to hold a verified copy        |
 | `/`                         | Live field (lab light vs public tip when rpc set)                        |
 | `/lab`                      | Kindling / Worldlight builders                                           |
-| `/shine`                    | Non-tech Continuity front door (brand → Shine in)                        |
+| `/shop`                     | Shop front door — keep your page; if it goes dark, a customer can still pay (lab booth) |
+| `/shine`                    | Shine-in front door — keep a site or file, see the fingerprint (lab)     |
 | `/mirror`                   | Download verifying mirror pack — crowned Earth only (not a new genesis)  |
 | `/continuity`               | Operator desk (offers, invites, till, chaos drill)                       |
 | `/continuity/join/$token`   | Merchant join (same-browser `localStorage` in lab)                       |
