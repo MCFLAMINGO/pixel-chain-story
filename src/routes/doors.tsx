@@ -59,6 +59,12 @@ const PEOPLE_DOORS = [
     cta: "Wallet",
   },
   {
+    title: "Let an agent do one act",
+    line: "You authorize one pay or shine-in. The agent does not get your seed. Check the receipt.",
+    to: "/agent" as const,
+    cta: "Agent door",
+  },
+  {
     title: "Hold a verified copy",
     line: "Laptop buttons — join the one public tip, check every pixel, seal the key. A copy you can check yourself.",
     to: "/hold" as const,

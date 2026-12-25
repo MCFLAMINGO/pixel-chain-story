@@ -69,6 +69,12 @@ function HomeField() {
             >
               Doors
             </Link>
+            <Link
+              to="/agent"
+              className="font-pixel text-xs tracking-[0.28em] text-[oklch(0.92_0.14_95)] uppercase underline-offset-4 hover:underline"
+            >
+              Agent
+            </Link>
           </div>
         </div>
       </main>

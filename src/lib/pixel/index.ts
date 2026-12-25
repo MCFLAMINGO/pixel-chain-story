@@ -42,6 +42,7 @@ export * from "./ula-evm";
 export * from "./ula-mldsa";
 export * from "./transport-kem";
 export * from "./siso";
+export * from "./agent-door";
 export * from "./continuity-ops";
 export * from "./access";
 export * from "./kindling";

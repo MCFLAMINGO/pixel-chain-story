@@ -43,7 +43,7 @@ let state = await One.Source.begin(you.unlocked.keypair);
 | Settle value with presence | [`KINDLING.md`](./KINDLING.md), `/lab` Kindling                    |
 | Bring $ / domain / app in  | [`INGRESS.md`](./INGRESS.md), [`LOCK-FEEDER.md`](./LOCK-FEEDER.md) |
 | Write light programs       | `src/lumen/` — `ghost → shine → collapse`                          |
-| Agents / MCP               | Light Credits + SISO `agent_mcp` kind                              |
+| Agents / MCP               | Light Credits + SISO `agent_mcp` kind · people door `/agent`       |
 | Human doors                | [`ACCESS.md`](./ACCESS.md) — SMS invites only, never spend         |
 
 **Excitement move:** ship a tiny app that Kindles or shines in a domain, then watch `/` pull back one more pixel.

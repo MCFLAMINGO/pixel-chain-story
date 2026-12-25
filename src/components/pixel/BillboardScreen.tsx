@@ -193,6 +193,7 @@ export function BillboardScreen({
                   ["/wallet", "Wallet", rpc ? { rpc } : {}],
                   ["/hold", "Hold", {}],
                   ["/doors", "Doors", {}],
+                  ["/agent", "Agent", {}],
                   ["/shine", "Shine", {}],
                   ["/lab", "Lab", {}],
                 ] as const

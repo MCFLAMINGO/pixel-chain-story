@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgentRouteImport } from './routes/agent'
 import { Route as BillboardRouteImport } from './routes/billboard'
 import { Route as BuildRouteImport } from './routes/build'
 import { Route as ContinuityRouteImport } from './routes/continuity'
@@ -27,6 +28,11 @@ import { Route as ContinuityJoinTokenRouteImport } from './routes/continuity_.jo
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentRoute = AgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BillboardRoute = BillboardRouteImport.update({
@@ -97,6 +103,7 @@ const ContinuityJoinTokenRoute = ContinuityJoinTokenRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agent': typeof AgentRoute
   '/billboard': typeof BillboardRoute
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agent': typeof AgentRoute
   '/billboard': typeof BillboardRoute
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agent': typeof AgentRoute
   '/billboard': typeof BillboardRoute
   '/build': typeof BuildRoute
   '/continuity': typeof ContinuityRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agent'
     | '/billboard'
     | '/build'
     | '/continuity'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agent'
     | '/billboard'
     | '/build'
     | '/continuity'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/agent'
     | '/billboard'
     | '/build'
     | '/continuity'
@@ -197,6 +209,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgentRoute: typeof AgentRoute
   BillboardRoute: typeof BillboardRoute
   BuildRoute: typeof BuildRoute
   ContinuityRoute: typeof ContinuityRoute
@@ -219,6 +232,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent': {
+      id: '/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AgentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/billboard': {
@@ -317,6 +337,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgentRoute: AgentRoute,
   BillboardRoute: BillboardRoute,
   BuildRoute: BuildRoute,
   ContinuityRoute: ContinuityRoute,
