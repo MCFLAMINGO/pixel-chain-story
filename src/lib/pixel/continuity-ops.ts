@@ -460,6 +460,8 @@ export async function selfServeShineIn(
     originUrl?: string;
     /** Homepage HTML or snapshot text; if omitted, a placeholder digest is used */
     artifactHtml?: string;
+    /** Precomputed sha512 (e.g. a file the owner already has). Wins over artifactHtml. */
+    artifactDigest?: Hex;
     mirrorUrls?: string[];
     priceUsdPerMonth?: number;
   },
@@ -467,11 +469,15 @@ export async function selfServeShineIn(
   const name = input.name.trim();
   const domain = input.domain.trim();
   if (!name) throw new Error("Tell us your brand name");
-  if (!domain) throw new Error("Tell us your website");
+  if (!domain) throw new Error("Tell us your website or file");
   const originUrl = (input.originUrl ?? `https://${domain.replace(/^https?:\/\//, "")}`).trim();
   const artifact =
     input.artifactHtml?.trim() ||
     `<!doctype html><html><head><title>${name}</title></head><body><h1>${name}</h1><p>Shone into Pixel Continuity.</p><p>${originUrl}</p></body></html>`;
+  const digest = input.artifactDigest?.trim()
+    ? input.artifactDigest.trim()
+    : await digestArtifactText(artifact);
+  if (!/^[0-9a-f]{128}$/i.test(digest)) throw new Error("Need a real fingerprint before shine-in");
 
   let next = createStoreOffer(state, {
     name,
@@ -483,7 +489,7 @@ export async function selfServeShineIn(
   const token = next.stores[0]!.inviteToken;
   next = markInviteSent(next, storeId);
   next = merchantJoin(next, token, { originUrl });
-  next = attachStoreDigest(next, storeId, await digestArtifactText(artifact));
+  next = attachStoreDigest(next, storeId, digest);
 
   const mirrors = input.mirrorUrls ?? [];
   if (mirrors[0]) {
@@ -506,7 +512,18 @@ export async function selfServeShineIn(
 }
 
 export function shineInPlainThesis(): string {
-  return "Lab: press Shine in to register your brand and digest on a Continuity canvas. Mirror deployment and public failover remain operator work; this button does not take over DNS.";
+  return "Lab: keep what you already have. Press Shine in to register a site or file and see its fingerprint. This does not rewrite your work, host your page, or take over DNS.";
+}
+
+/** Safe lab domain for a file the owner already has. */
+export function fileShineDomain(fileName: string): string {
+  const base =
+    fileName
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase() || "file";
+  return `file.${base}`;
 }
 
 function randomToken(): string {

@@ -1,14 +1,16 @@
 # Shine in — non-tech front door
 
-**For:** someone who found Pixel and thinks “that would help my site.”  
+**For:** someone who found Pixel and thinks “that would help my site or file.”  
 **Not for:** operators wiring DNS/rsync (that’s `/continuity` backstage).
 
 ## Story
 
-1. Look up Continuity — keep customers when the host blinks.
-2. Finish your website / brand however you already do.
+1. Keep what you already have.
+2. Finish your website or file however you already do.
 3. Press **Shine in**.
-4. You’re in the light — no DNS homework.
+4. See the fingerprint — no rewrite, no `pixel init`.
+
+Shop owners start at `/shop`: keep your page; if it goes dark, a customer can still pay at the booth and get a receipt. Lab only. Pixel does not host the page or take over DNS.
 
 ## Run
 
@@ -16,9 +18,10 @@
 bun run dev
 ```
 
-Open [http://localhost:8080/shine](http://localhost:8080/shine)
+Open [http://localhost:8080/shine](http://localhost:8080/shine)  
+Shop door: [http://localhost:8080/shop](http://localhost:8080/shop)
 
-Also linked from the live field (`/` → **Shine in**) and Lab.
+Also linked from the live field (`/` → **Keep your page** / **Keep what you already have**), `/doors`, and Lab.
 
 Shortcuts:
 
