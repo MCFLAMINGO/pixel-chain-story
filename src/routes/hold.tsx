@@ -88,7 +88,10 @@ function HoldPage() {
           </a>
           <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-foreground/90">
             <li>Download Hold Pixel. Open the pack.</li>
-            <li>Press the starter for your computer. The buttons open.</li>
+            <li>
+              Press the starter for your computer. The buttons open. You do not install anything
+              first.
+            </li>
             <li>Press Open, Join the public tip, Check every pixel, Seal the key, Done.</li>
             <li>Read genesis {CROWNED_GENESIS_PREFIX} back to a friend on a second channel.</li>
           </ol>

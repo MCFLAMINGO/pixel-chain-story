@@ -8,6 +8,8 @@ $ArchiveUrl = "https://github.com/MCFLAMINGO/pixel-chain-story/archive/refs/head
 $Work = if ($env:PIXEL_HOLD_WORK) { $env:PIXEL_HOLD_WORK } else { Join-Path $HOME "pixel-hold" }
 $Src = if ($env:PIXEL_HOLD_SRC) { $env:PIXEL_HOLD_SRC } else { Join-Path $Work "pixel-chain-story" }
 $Datadir = if ($env:PIXEL_HOLD_DATADIR) { $env:PIXEL_HOLD_DATADIR } else { Join-Path $Work "pixel-data" }
+$BunHome = if ($env:PIXEL_HOLD_BUN_HOME) { $env:PIXEL_HOLD_BUN_HOME } elseif ($env:BUN_INSTALL) { $env:BUN_INSTALL } else { Join-Path $HOME ".bun" }
+$BunBin = $null
 
 if (Test-Path $PinPath) {
   $pin = Get-Content $PinPath -Raw | ConvertFrom-Json
@@ -19,10 +21,55 @@ Write-Host "PIXEL — hold a verified copy"
 Write-Host "Genesis $WantPrefix"
 Write-Host ""
 
-if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-  Write-Host "Bun is required. Install from https://bun.sh then run this starter again."
-  Write-Host '  powershell -c "irm bun.sh/install.ps1 | iex"'
-  exit 1
+function Find-Bun {
+  $cmd = Get-Command bun -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  $local = Join-Path $BunHome "bin\bun.exe"
+  if (Test-Path $local) { return $local }
+  $localBare = Join-Path $BunHome "bin\bun"
+  if (Test-Path $localBare) { return $localBare }
+  return $null
+}
+
+function Get-BunReleaseAsset {
+  $arch = $env:PROCESSOR_ARCHITECTURE
+  if ($arch -eq "ARM64") { return "bun-windows-aarch64.zip" }
+  return "bun-windows-x64.zip"
+}
+
+function Fetch-Bun {
+  Write-Host "Fetching a helper this laptop needs…"
+  $asset = Get-BunReleaseAsset
+  $url = if ($env:PIXEL_HOLD_BUN_URL) { $env:PIXEL_HOLD_BUN_URL } else { "https://github.com/oven-sh/bun/releases/latest/download/$asset" }
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("pixel-hold-bun-" + [guid]::NewGuid().ToString("n"))
+  New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+  $zip = Join-Path $tmp "bun.zip"
+  try {
+    Invoke-WebRequest -Uri $url -OutFile $zip
+    Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp "extract") -Force
+    $found = Get-ChildItem -Path (Join-Path $tmp "extract") -Recurse -File |
+      Where-Object { $_.Name -eq "bun.exe" -or $_.Name -eq "bun" } |
+      Select-Object -First 1
+    if (-not $found) { throw "missing bun" }
+    $binDir = Join-Path $BunHome "bin"
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    Copy-Item $found.FullName (Join-Path $binDir "bun.exe") -Force
+  } catch {
+    Write-Host "Could not fetch the helper this laptop needs. Check the internet and press the starter again."
+    throw
+  } finally {
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+  }
+}
+
+$BunBin = Find-Bun
+if (-not $BunBin) {
+  Fetch-Bun
+  $BunBin = Find-Bun
+  if (-not $BunBin) {
+    Write-Host "Could not fetch the helper this laptop needs. Check the internet and press the starter again."
+    exit 1
+  }
 }
 
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
@@ -52,7 +99,7 @@ if (-not ((Get-Content $pkg -Raw) -match '"hold"')) {
 
 Set-Location $Src
 Write-Host "Preparing the folder…"
-bun install
+& $BunBin install
 
 if ($env:PIXEL_HOLD_PREPARE_ONLY -eq "1") {
   Write-Host "Ready. Genesis $WantPrefix"
@@ -60,4 +107,4 @@ if ($env:PIXEL_HOLD_PREPARE_ONLY -eq "1") {
 }
 
 Write-Host "Opening the buttons…"
-bun run hold -- --datadir $Datadir
+& $BunBin run hold -- --datadir $Datadir
