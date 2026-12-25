@@ -58,7 +58,8 @@ Deep agent call: /docs/AGENTS-SISO.md
 - /hold — phone wallet + laptop button setup to hold a verified copy
 - / — live field (lab light vs public tip)
 - /lab — Kindling / Worldlight
-- /shine — non-tech Continuity handshake
+- /shop — shop front door (keep your page; booth pay if the page is dark; lab)
+- /shine — shine-in front door (site or file; see the fingerprint; lab)
 - /continuity — operator desk
 - /continuity/join/$token — merchant join (lab: same browser)
 - /continuity/booth/$domain — Pay with Pixel (real UTXOs; till when origin dark)

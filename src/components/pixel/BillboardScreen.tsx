@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { LedgerField } from "@/components/pixel/LedgerField";
 import { usePixelChain } from "@/hooks/use-pixel-chain";
 import { type LedgerPixel } from "@/lib/pixel";
+import { PEOPLE_FRONT_DOORS } from "@/lib/people-doors";
 
 /**
  * The public face of Pixel — cinema zoom from genesis.
@@ -192,9 +193,10 @@ export function BillboardScreen({
                 [
                   ["/wallet", "Wallet", rpc ? { rpc } : {}],
                   ["/hold", "Hold", {}],
-                  ["/doors", "Doors", {}],
+                  ["/shop", "Shop", {}],
                   ["/agent", "Agent", {}],
                   ["/shine", "Shine", {}],
+                  ["/doors", "Doors", {}],
                   ["/lab", "Lab", {}],
                 ] as const
               ).map(([to, label, search]) => (
@@ -213,6 +215,28 @@ export function BillboardScreen({
       </header>
 
       <footer className="billboard-chrome absolute inset-x-0 bottom-0 z-10">
+        {showLabLink ? (
+          <div className="pointer-events-auto mb-3 grid max-w-3xl gap-2 sm:grid-cols-2">
+            {PEOPLE_FRONT_DOORS.map((d) => (
+              <div
+                key={d.to}
+                className="rounded-md bg-black/90 px-3 py-3 text-white ring-1 ring-white/15 backdrop-blur-md"
+              >
+                <p className="font-pixel text-sm font-bold tracking-tight">{d.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[oklch(0.9_0.02_95)]">{d.line}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[oklch(0.82_0.02_95)]">
+                  {d.honesty}
+                </p>
+                <Link
+                  to={d.to}
+                  className="font-pixel mt-3 inline-flex min-h-10 items-center bg-[oklch(0.45_0.12_35)] px-3 py-2 text-[11px] tracking-[0.12em] text-[oklch(0.98_0.02_95)] uppercase"
+                >
+                  {d.cta}
+                </Link>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <p className="font-pixel max-w-xl rounded-md bg-black/70 px-3 py-2.5 text-xs text-white ring-1 ring-white/10 backdrop-blur-sm sm:px-4 sm:py-3 sm:text-sm md:text-lg">
           {igniting
             ? "Lab light is being forged — local look-dev, not the public tip of humanity."

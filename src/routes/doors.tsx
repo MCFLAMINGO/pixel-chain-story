@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PEOPLE_FRONT_DOORS } from "@/lib/people-doors";
 
 /**
  * Illuminate every door — purpose, on/for/into, people use, seed ideas.
@@ -78,9 +79,15 @@ const PEOPLE_DOORS = [
   },
   {
     title: "Shine a brand in",
-    line: "Continuity map (lab) — digest and mirror plan; production failover is not shipped.",
+    line: "Keep the site or file you already have. Shine it in. See the fingerprint. Lab only.",
     to: "/shine" as const,
     cta: "Shine in",
+  },
+  {
+    title: "Keep your shop page",
+    line: "Your shop keeps its own page. If it goes dark, a customer can still pay and get a receipt. Lab only.",
+    to: "/shop" as const,
+    cta: "Open the booth",
   },
   {
     title: "Hold the tip",
@@ -113,7 +120,7 @@ const SEEDS = [
   "Booth till (lab) — origin-dark settlement on local Continuity UTXOs.",
   "Presence spend — two lights meet; SMS never spends.",
   "Agnostic shine-in — world locks in; Pixel stays the settlement picture.",
-  "Agents shine in — MCP and tools as LightArtifacts; no rewrite VM.",
+  "Agents shine in — MCP and tools as LightArtifacts; no rewrite VM. People authorize one act at /agent; the agent never receives the seed.",
   "Energy Truth — labeled cost of illumination vs datacenter thirst.",
   "Field custody — tip bound to the scene, not a lonely hash.",
   "Lumen — light programs that move real UTXOs.",
@@ -122,9 +129,13 @@ const SEEDS = [
 function DoorsPage() {
   return (
     <main className="doors-page min-h-screen text-foreground">
-      <section className="doors-hero relative flex min-h-[100svh] flex-col justify-end overflow-hidden px-6 pb-16 pt-24 md:px-14 md:pb-24">
+      <section
+        id="people-front"
+        className="doors-hero relative overflow-hidden px-6 pb-16 pt-24 md:px-14 md:pb-20"
+        aria-labelledby="people-front-title"
+      >
         <div className="doors-hero-glow pointer-events-none absolute inset-0" aria-hidden />
-        <div className="relative z-10 max-w-3xl">
+        <div className="relative z-10 max-w-5xl">
           <p className="font-pixel text-xs font-semibold tracking-[0.4em] text-primary uppercase">
             PIXEL
           </p>
@@ -135,13 +146,31 @@ function DoorsPage() {
             Light-settlement picture. Build on, for, or into Pixel — or shine what you already are
             onto the field.
           </p>
+          <p
+            id="people-front-title"
+            className="font-pixel mt-10 text-xs tracking-[0.28em] text-primary uppercase"
+          >
+            Start here
+          </p>
+          <h2 className="font-pixel mt-3 text-3xl font-bold tracking-tight md:text-4xl">
+            Two plain doors
+          </h2>
+          <p className="mt-3 max-w-xl text-muted-foreground">
+            Ordinary words. One button each. Lab only.
+          </p>
+          <ul className="mt-8 grid gap-8 md:grid-cols-2">
+            {PEOPLE_FRONT_DOORS.map((d) => (
+              <li key={d.to} className="flex max-w-md flex-col">
+                <h3 className="font-pixel text-2xl font-bold">{d.title}</h3>
+                <p className="mt-3 text-muted-foreground">{d.line}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{d.honesty}</p>
+                <Link to={d.to} className="continuity-btn mt-6 inline-flex self-start md:mt-auto">
+                  {d.cta}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <div className="mt-10 flex flex-wrap items-center gap-6">
-            <a
-              href="#on"
-              className="font-pixel text-sm tracking-[0.2em] text-primary uppercase underline decoration-primary/50 underline-offset-8"
-            >
-              Pick a door
-            </a>
             <Link
               to="/"
               className="font-pixel text-sm tracking-[0.2em] text-muted-foreground uppercase underline-offset-8 hover:text-foreground hover:underline"

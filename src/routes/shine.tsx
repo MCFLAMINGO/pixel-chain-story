@@ -2,27 +2,25 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useContinuityOps } from "@/hooks/use-continuity-ops";
 import {
+  digestArtifactFile,
   fetchMcFlamingoHomepageHtml,
+  fileShineDomain,
   MCFLAMINGO_MENU_URL,
-  MCFLAMINGO_ORDER_URL,
   MCFLAMINGO_ORIGIN_URL,
-  mcflamingoContinuityHonesty,
-  merchantOfferCopy,
   seedMcFlamingoDemo,
   selfServeShineIn,
   shineInPlainThesis,
-  tillAccruedPix,
 } from "@/lib/pixel/continuity-ops";
-import { continuityDisciplineLine } from "@/lib/pixel/continuity-invite-pack";
+import { SHINE_DOOR } from "@/lib/people-doors";
 
 export const Route = createFileRoute("/shine")({
   head: () => ({
     meta: [
-      { title: "Shine in — PIXEL Continuity" },
+      { title: "PIXEL — shine in" },
       {
         name: "description",
         content:
-          "Lab: register your brand digest on a Continuity canvas. Production mirrors and failover still require operator deployment.",
+          "Lab: keep the site or file you already have. Shine it in. See the fingerprint. No rewrite.",
       },
     ],
   }),
@@ -33,6 +31,7 @@ function ShineInPage() {
   const { state, setState, ready } = useContinuityOps();
   const [name, setName] = useState("");
   const [website, setWebsite] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [doneId, setDoneId] = useState<string | null>(null);
@@ -44,18 +43,27 @@ function ShineInPage() {
     setErr("");
     setBusy(true);
     try {
+      if (!file && !website.trim()) throw new Error("Add a website or pick a file");
+      if (file) {
+        const label = name.trim() || file.name;
+        const domain = fileShineDomain(file.name);
+        const next = await selfServeShineIn(state, {
+          name: label,
+          domain,
+          originUrl: `https://${domain}`,
+          artifactDigest: await digestArtifactFile(file),
+        });
+        setState(next);
+        setDoneId(next.stores[0]?.id ?? null);
+        return;
+      }
       const domain = website
         .trim()
         .replace(/^https?:\/\//, "")
         .replace(/\/$/, "");
-      const origin =
-        typeof window !== "undefined"
-          ? website.trim().startsWith("http")
-            ? website.trim()
-            : `https://${domain}`
-          : `https://${domain}`;
+      const origin = website.trim().startsWith("http") ? website.trim() : `https://${domain}`;
       const next = await selfServeShineIn(state, {
-        name,
+        name: name.trim() || domain,
         domain,
         originUrl: origin,
         mirrorUrls: [origin, origin],
@@ -76,13 +84,13 @@ function ShineInPage() {
       const { html, originUrl } = await fetchMcFlamingoHomepageHtml();
       const next = await seedMcFlamingoDemo(state, html, {
         originUrl,
-        // Live restaurant URLs only — never localhost snapshot as a “menu” link.
         mirrorUrls: [MCFLAMINGO_ORIGIN_URL, MCFLAMINGO_MENU_URL],
       });
       setState(next);
       setDoneId(next.stores[0]?.id ?? null);
       setName("McFlamingo");
       setWebsite("www.mcflamingo.com");
+      setFile(null);
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Demo failed");
     } finally {
@@ -102,13 +110,10 @@ function ShineInPage() {
     <main className="continuity-desk shine-in-page min-h-screen text-foreground">
       <div className="continuity-glow" aria-hidden />
       <div className="relative mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-16">
-        <p
-          className="font-pixel shine-fade text-xs tracking-[0.32em] text-primary uppercase"
-          style={{ animationDelay: "0ms" }}
-        >
-          Pixel · Continuity
+        <p className="font-pixel text-xs tracking-[0.32em] text-primary uppercase">
+          Pixel · shine in
         </p>
-        <p className="shine-fade mt-3" style={{ animationDelay: "40ms" }}>
+        <p className="mt-3">
           <Link
             to="/doors"
             className="font-pixel text-[11px] tracking-[0.24em] text-muted-foreground uppercase underline-offset-4 hover:text-primary hover:underline"
@@ -116,144 +121,93 @@ function ShineInPage() {
             All doors
           </Link>
         </p>
-        <h1
-          className="font-pixel shine-fade mt-5 text-5xl font-bold tracking-tight md:text-6xl"
-          style={{ animationDelay: "80ms" }}
-        >
-          Keep the lights on
+        <h1 className="font-pixel mt-5 text-5xl font-bold tracking-tight md:text-6xl">
+          {SHINE_DOOR.title}
         </h1>
-        <p
-          className="shine-fade mt-5 max-w-md text-lg leading-relaxed text-muted-foreground"
-          style={{ animationDelay: "160ms" }}
-        >
+        <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">
           {shineInPlainThesis()}
         </p>
 
         {doneStore ? (
-          <div className="shine-rise mt-12" role="status">
-            <p className="font-pixel text-2xl text-primary">You’re in the light.</p>
+          <div className="mt-12" role="status">
+            <p className="font-pixel text-2xl text-primary">Shone in.</p>
             <p className="mt-3 text-base text-muted-foreground">
-              <span className="text-foreground">{doneStore.name}</span> Continuity digest is{" "}
-              {doneStore.anchoredOnPixel ? (
-                <>
-                  recorded on a lab Continuity canvas at tip #{doneStore.pixelIndex} (
-                  <span className="font-mono text-xs">{doneStore.registerRef}</span>).
-                </>
-              ) : (
-                <>not yet on Pixel — something went wrong.</>
-              )}{" "}
-              {merchantOfferCopy(doneStore)} This is lab_local, not the public crowned-Earth tip.
+              <span className="text-foreground">{doneStore.name}</span> stays where it already is.
+              This lab recorded a fingerprint. No rewrite.
             </p>
-            <p className="mt-3 text-sm text-muted-foreground">{mcflamingoContinuityHonesty()}</p>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              {continuityDisciplineLine()}
+            <p className="mt-6 font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+              Fingerprint
             </p>
-            <p className="mt-4 text-sm text-muted-foreground">
-              State: {doneStore.continuity?.state ?? "—"}
-              {doneStore.digest ? ` · digest ${doneStore.digest.slice(0, 12)}…` : ""}
-              {doneStore.tipHash ? ` · tip ${doneStore.tipHash.slice(0, 12)}…` : ""}
-              {tillAccruedPix(doneStore) > 0
-                ? ` · till accrued ${tillAccruedPix(doneStore)} PIX`
-                : ""}
+            <p className="mt-2 break-all font-mono text-sm text-foreground">
+              {doneStore.digest ?? "missing"}
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href={MCFLAMINGO_MENU_URL}
-                className="continuity-btn"
-                target="_blank"
-                rel="noreferrer"
+            <p className="mt-3 text-sm text-muted-foreground">{SHINE_DOOR.honesty}</p>
+            {doneStore.step === "live" ? (
+              <Link
+                to="/continuity/booth/$domain"
+                params={{ domain: doneStore.domain }}
+                className="continuity-btn-ghost mt-8 inline-flex"
               >
-                Open live McFlamingo menu
-              </a>
-              <a
-                href={MCFLAMINGO_ORDER_URL}
-                className="continuity-btn-ghost"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Order online
-              </a>
-              <Link to="/continuity" className="continuity-btn-ghost">
-                Continuity desk (lab)
+                Open the booth
               </Link>
-              {doneStore.step === "live" && (
-                <Link
-                  to="/continuity/booth/$domain"
-                  params={{ domain: doneStore.domain }}
-                  className="continuity-btn-ghost"
-                >
-                  Continuity booth — Pay with Pixel
-                </Link>
-              )}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Homepage:{" "}
-              <a
-                className="underline"
-                href={MCFLAMINGO_ORIGIN_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                www.mcflamingo.com
-              </a>
-            </p>
+            ) : null}
             <button
               type="button"
               className="continuity-btn-ghost mt-4"
-              onClick={() => setDoneId(null)}
+              onClick={() => {
+                setDoneId(null);
+                setName("");
+                setWebsite("");
+                setFile(null);
+                setErr("");
+              }}
             >
-              Shine in another brand
+              Shine in another
             </button>
           </div>
         ) : (
-          <form
-            onSubmit={(e) => void onShine(e)}
-            className="shine-fade mt-12 space-y-5"
-            style={{ animationDelay: "240ms" }}
-          >
+          <form onSubmit={(e) => void onShine(e)} className="mt-12 space-y-5">
             <label className="block">
               <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
-                Your brand
+                Name
               </span>
               <input
                 className="continuity-input mt-1.5"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="McFlamingo"
+                placeholder="My shop"
                 autoComplete="organization"
-                required
               />
             </label>
             <label className="block">
               <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
-                Your website
+                Website
               </span>
               <input
                 className="continuity-input mt-1.5"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder="www.mcflamingo.com"
+                placeholder="www.example.com"
                 autoComplete="url"
-                required
+              />
+            </label>
+            <label className="block">
+              <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+                Or a file
+              </span>
+              <input
+                className="continuity-input mt-1.5"
+                type="file"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </label>
             <p className="text-sm text-muted-foreground">
-              Finish your site however you already do. Then press Shine in — this lab records its
-              digest and mirror plan. Production mirrors are not deployed by this button. McFlamingo
-              preview opens{" "}
-              <a
-                className="underline"
-                href={MCFLAMINGO_ORIGIN_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                www.mcflamingo.com
-              </a>
-              , not a local menu page.
+              Finish the site or file however you already do. Then press Shine in. A file is
+              fingerprinted from its bytes. A website keeps its own page. {SHINE_DOOR.honesty}
             </p>
-            {err && <p className="text-sm text-destructive">{err}</p>}
+            {err ? <p className="text-sm text-destructive">{err}</p> : null}
             <button type="submit" className="continuity-btn w-full text-base" disabled={busy}>
-              {busy ? "Shining…" : "Shine in"}
+              {busy ? "Shining…" : SHINE_DOOR.cta}
             </button>
             <button
               type="button"
@@ -261,14 +215,14 @@ function ShineInPage() {
               disabled={busy}
               onClick={() => void onMcFlamingo()}
             >
-              Try with real McFlamingo — then open the live menu
+              Try the McFlamingo site
             </button>
           </form>
         )}
 
         <p className="mt-16 text-xs leading-relaxed text-muted-foreground">
-          No DNS panels. No rsync. Lab note: this browser keeps your Continuity record locally for
-          now. Mirror publishing and DNS failover remain explicit operator steps.
+          This browser keeps the lab record. Pixel does not rewrite your site, host it, or take over
+          DNS.
         </p>
       </div>
     </main>

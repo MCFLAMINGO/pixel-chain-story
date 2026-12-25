@@ -9,75 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AgentRouteImport } from './routes/agent'
-import { Route as BillboardRouteImport } from './routes/billboard'
-import { Route as BuildRouteImport } from './routes/build'
-import { Route as ContinuityRouteImport } from './routes/continuity'
-import { Route as DoorsRouteImport } from './routes/doors'
-import { Route as HoldRouteImport } from './routes/hold'
-import { Route as LabRouteImport } from './routes/lab'
-import { Route as McflamingoRouteImport } from './routes/mcflamingo'
-import { Route as MirrorRouteImport } from './routes/mirror'
-import { Route as ShineRouteImport } from './routes/shine'
-import { Route as SpatialRouteImport } from './routes/spatial'
 import { Route as WalletRouteImport } from './routes/wallet'
-import { Route as ContinuityBoothDomainRouteImport } from './routes/continuity_.booth.$domain'
+import { Route as SpatialRouteImport } from './routes/spatial'
+import { Route as ShopRouteImport } from './routes/shop'
+import { Route as ShineRouteImport } from './routes/shine'
+import { Route as MirrorRouteImport } from './routes/mirror'
+import { Route as McflamingoRouteImport } from './routes/mcflamingo'
+import { Route as LabRouteImport } from './routes/lab'
+import { Route as HoldRouteImport } from './routes/hold'
+import { Route as DoorsRouteImport } from './routes/doors'
+import { Route as ContinuityRouteImport } from './routes/continuity'
+import { Route as BuildRouteImport } from './routes/build'
+import { Route as BillboardRouteImport } from './routes/billboard'
+import { Route as AgentRouteImport } from './routes/agent'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContinuityJoinTokenRouteImport } from './routes/continuity_.join.$token'
+import { Route as ContinuityBoothDomainRouteImport } from './routes/continuity_.booth.$domain'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AgentRoute = AgentRouteImport.update({
-  id: '/agent',
-  path: '/agent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillboardRoute = BillboardRouteImport.update({
-  id: '/billboard',
-  path: '/billboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BuildRoute = BuildRouteImport.update({
-  id: '/build',
-  path: '/build',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContinuityRoute = ContinuityRouteImport.update({
-  id: '/continuity',
-  path: '/continuity',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DoorsRoute = DoorsRouteImport.update({
-  id: '/doors',
-  path: '/doors',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HoldRoute = HoldRouteImport.update({
-  id: '/hold',
-  path: '/hold',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LabRoute = LabRouteImport.update({
-  id: '/lab',
-  path: '/lab',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McflamingoRoute = McflamingoRouteImport.update({
-  id: '/mcflamingo',
-  path: '/mcflamingo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MirrorRoute = MirrorRouteImport.update({
-  id: '/mirror',
-  path: '/mirror',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShineRoute = ShineRouteImport.update({
-  id: '/shine',
-  path: '/shine',
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SpatialRoute = SpatialRouteImport.update({
@@ -85,19 +36,74 @@ const SpatialRoute = SpatialRouteImport.update({
   path: '/spatial',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WalletRoute = WalletRouteImport.update({
-  id: '/wallet',
-  path: '/wallet',
+const ShopRoute = ShopRouteImport.update({
+  id: '/shop',
+  path: '/shop',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ContinuityBoothDomainRoute = ContinuityBoothDomainRouteImport.update({
-  id: '/continuity_/booth/$domain',
-  path: '/continuity/booth/$domain',
+const ShineRoute = ShineRouteImport.update({
+  id: '/shine',
+  path: '/shine',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MirrorRoute = MirrorRouteImport.update({
+  id: '/mirror',
+  path: '/mirror',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McflamingoRoute = McflamingoRouteImport.update({
+  id: '/mcflamingo',
+  path: '/mcflamingo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HoldRoute = HoldRouteImport.update({
+  id: '/hold',
+  path: '/hold',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DoorsRoute = DoorsRouteImport.update({
+  id: '/doors',
+  path: '/doors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContinuityRoute = ContinuityRouteImport.update({
+  id: '/continuity',
+  path: '/continuity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuildRoute = BuildRouteImport.update({
+  id: '/build',
+  path: '/build',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillboardRoute = BillboardRouteImport.update({
+  id: '/billboard',
+  path: '/billboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentRoute = AgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContinuityJoinTokenRoute = ContinuityJoinTokenRouteImport.update({
   id: '/continuity_/join/$token',
   path: '/continuity/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContinuityBoothDomainRoute = ContinuityBoothDomainRouteImport.update({
+  id: '/continuity_/booth/$domain',
+  path: '/continuity/booth/$domain',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
   '/shine': typeof ShineRoute
+  '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
   '/wallet': typeof WalletRoute
   '/continuity/booth/$domain': typeof ContinuityBoothDomainRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
   '/shine': typeof ShineRoute
+  '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
   '/wallet': typeof WalletRoute
   '/continuity/booth/$domain': typeof ContinuityBoothDomainRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
   '/shine': typeof ShineRoute
+  '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
   '/wallet': typeof WalletRoute
   '/continuity_/booth/$domain': typeof ContinuityBoothDomainRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/mcflamingo'
     | '/mirror'
     | '/shine'
+    | '/shop'
     | '/spatial'
     | '/wallet'
     | '/continuity/booth/$domain'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/mcflamingo'
     | '/mirror'
     | '/shine'
+    | '/shop'
     | '/spatial'
     | '/wallet'
     | '/continuity/booth/$domain'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/mcflamingo'
     | '/mirror'
     | '/shine'
+    | '/shop'
     | '/spatial'
     | '/wallet'
     | '/continuity_/booth/$domain'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   McflamingoRoute: typeof McflamingoRoute
   MirrorRoute: typeof MirrorRoute
   ShineRoute: typeof ShineRoute
+  ShopRoute: typeof ShopRoute
   SpatialRoute: typeof SpatialRoute
   WalletRoute: typeof WalletRoute
   ContinuityBoothDomainRoute: typeof ContinuityBoothDomainRoute
@@ -227,81 +240,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/agent': {
-      id: '/agent'
-      path: '/agent'
-      fullPath: '/agent'
-      preLoaderRoute: typeof AgentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/billboard': {
-      id: '/billboard'
-      path: '/billboard'
-      fullPath: '/billboard'
-      preLoaderRoute: typeof BillboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/build': {
-      id: '/build'
-      path: '/build'
-      fullPath: '/build'
-      preLoaderRoute: typeof BuildRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/continuity': {
-      id: '/continuity'
-      path: '/continuity'
-      fullPath: '/continuity'
-      preLoaderRoute: typeof ContinuityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/doors': {
-      id: '/doors'
-      path: '/doors'
-      fullPath: '/doors'
-      preLoaderRoute: typeof DoorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hold': {
-      id: '/hold'
-      path: '/hold'
-      fullPath: '/hold'
-      preLoaderRoute: typeof HoldRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lab': {
-      id: '/lab'
-      path: '/lab'
-      fullPath: '/lab'
-      preLoaderRoute: typeof LabRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcflamingo': {
-      id: '/mcflamingo'
-      path: '/mcflamingo'
-      fullPath: '/mcflamingo'
-      preLoaderRoute: typeof McflamingoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mirror': {
-      id: '/mirror'
-      path: '/mirror'
-      fullPath: '/mirror'
-      preLoaderRoute: typeof MirrorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/shine': {
-      id: '/shine'
-      path: '/shine'
-      fullPath: '/shine'
-      preLoaderRoute: typeof ShineRouteImport
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/spatial': {
@@ -311,18 +254,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpatialRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/wallet': {
-      id: '/wallet'
-      path: '/wallet'
-      fullPath: '/wallet'
-      preLoaderRoute: typeof WalletRouteImport
+    '/shop': {
+      id: '/shop'
+      path: '/shop'
+      fullPath: '/shop'
+      preLoaderRoute: typeof ShopRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/continuity_/booth/$domain': {
-      id: '/continuity_/booth/$domain'
-      path: '/continuity/booth/$domain'
-      fullPath: '/continuity/booth/$domain'
-      preLoaderRoute: typeof ContinuityBoothDomainRouteImport
+    '/shine': {
+      id: '/shine'
+      path: '/shine'
+      fullPath: '/shine'
+      preLoaderRoute: typeof ShineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mirror': {
+      id: '/mirror'
+      path: '/mirror'
+      fullPath: '/mirror'
+      preLoaderRoute: typeof MirrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcflamingo': {
+      id: '/mcflamingo'
+      path: '/mcflamingo'
+      fullPath: '/mcflamingo'
+      preLoaderRoute: typeof McflamingoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hold': {
+      id: '/hold'
+      path: '/hold'
+      fullPath: '/hold'
+      preLoaderRoute: typeof HoldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doors': {
+      id: '/doors'
+      path: '/doors'
+      fullPath: '/doors'
+      preLoaderRoute: typeof DoorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/continuity': {
+      id: '/continuity'
+      path: '/continuity'
+      fullPath: '/continuity'
+      preLoaderRoute: typeof ContinuityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/build': {
+      id: '/build'
+      path: '/build'
+      fullPath: '/build'
+      preLoaderRoute: typeof BuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billboard': {
+      id: '/billboard'
+      path: '/billboard'
+      fullPath: '/billboard'
+      preLoaderRoute: typeof BillboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent': {
+      id: '/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/continuity_/join/$token': {
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/continuity/join/$token'
       fullPath: '/continuity/join/$token'
       preLoaderRoute: typeof ContinuityJoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/continuity_/booth/$domain': {
+      id: '/continuity_/booth/$domain'
+      path: '/continuity/booth/$domain'
+      fullPath: '/continuity/booth/$domain'
+      preLoaderRoute: typeof ContinuityBoothDomainRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -347,6 +367,7 @@ const rootRouteChildren: RootRouteChildren = {
   McflamingoRoute: McflamingoRoute,
   MirrorRoute: MirrorRoute,
   ShineRoute: ShineRoute,
+  ShopRoute: ShopRoute,
   SpatialRoute: SpatialRoute,
   WalletRoute: WalletRoute,
   ContinuityBoothDomainRoute: ContinuityBoothDomainRoute,
