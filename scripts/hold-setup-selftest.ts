@@ -59,11 +59,14 @@ check(route.includes("CROWNED_GENESIS_PREFIX"), "/hold shows genesis prefix");
 check(/check themselves/i.test(route), "/hold honest holder copy");
 check(/does not pay PIX/i.test(route), "/hold does not invent a payout");
 check(!/pixel init/i.test(route), "/hold does not offer init");
+check(/do not install anything\s+first/i.test(route), "/hold says nothing to install first");
+check(!/install Bun/i.test(route), "/hold does not ask a friend to install Bun");
 
 check(/download/i.test(note), "friend note points at the download");
 check(/Open/.test(note) && /Seal the key/.test(note), "friend note points at buttons");
 check(!/pixel -- join/.test(note), "friend note is buttons, not a command list");
 check(!/git clone/i.test(note), "friend note does not ask for git clone");
+check(/do not install anything first/i.test(note), "friend note says nothing to install first");
 
 check(doors.includes('to: "/hold"'), "/doors links hold setup");
 check(billboard.includes('"/hold"'), "home nav links hold setup");

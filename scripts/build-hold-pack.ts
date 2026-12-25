@@ -64,6 +64,16 @@ for (const f of ["start-hold.sh", "start-hold.ps1", "OPEN-ME.html", "README.txt"
   }
 }
 
+for (const f of ["start-hold.sh", "start-hold.ps1"]) {
+  const body = readFileSync(join(PACK, f), "utf8");
+  if (/Install from https:\/\/bun\.sh/i.test(body) || /Bun is required/i.test(body)) {
+    throw new Error(`${f} must not ask a friend to install Bun by hand`);
+  }
+  if (!body.includes("github.com/oven-sh/bun/releases/latest/download")) {
+    throw new Error(`${f} must fetch Bun when it is missing`);
+  }
+}
+
 const files = readdirSync(PACK).filter((n) => !n.startsWith("."));
 const zip = spawnSync("zip", ["-q", "-r", ZIP, ...files.map((f) => `hold-setup/${f}`)], {
   cwd: join(ROOT, "public"),

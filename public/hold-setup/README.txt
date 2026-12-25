@@ -10,8 +10,10 @@ Open OPEN-ME.html, or run the starter for your computer:
   Windows:   double-click start-hold.bat
   Mac/Linux: bash start-hold.sh
 
-The starter fetches Pixel, prepares the folder, and opens the buttons:
+The starter fetches Pixel, fetches a helper if this laptop needs it, prepares
+the folder, and opens the buttons:
 Open, Join the public tip, Check every pixel, Seal the key, Done.
+You do not install anything first.
 
 Phone hold and send stay on /wallet.
 Joining does not pay PIX.
