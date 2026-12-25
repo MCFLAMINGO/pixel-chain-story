@@ -144,6 +144,7 @@ async function main() {
   console.log("▸ seedMcFlamingoDemo real-site shine-in ✓");
 
   if (!shineInPlainThesis().includes("Shine in")) throw new Error("plain thesis");
+  if (!shineInPlainThesis().includes("fingerprint")) throw new Error("plain thesis fingerprint");
   let self = emptyOpsState("Self Serve");
   self = await selfServeShineIn(self, {
     name: "Corner Cafe",
