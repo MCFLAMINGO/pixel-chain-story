@@ -1,7 +1,7 @@
 # Do this right now
 
-**People:** phone wallet on the crowned tip.  
-**Friends:** join that tip on a laptop — never `pixel init`.
+**People:** phone wallet on the crowned tip, and phone buttons to check the history.  
+**Friends:** join that tip — never `pixel init`.
 
 ## A. Phone wallet (invite this)
 
@@ -9,6 +9,14 @@
 2. Add to Home Screen
 3. Create wallet → **Fund tip** → Bridge USDC or Send PIX
 4. Confirm tip genesis starts with **`f1d193f62d54e982`**
+
+## A2. Phone hold check
+
+1. Open **`/hold`**
+2. Press **Open**, **Join the public tip**, **Check the history**
+3. Read genesis **`f1d193f62d54e982`** back on a second channel
+
+The phone replays the picture. It is not a full node. A laptop still keeps a folder, seals a node key, and can serve the tip.
 
 Discord paste: [`demos/friend-invite.md`](./demos/friend-invite.md) · bot: [`demos/discord-bot.md`](./demos/discord-bot.md)
 

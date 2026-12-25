@@ -27,12 +27,18 @@ const SITE = (
 
 export const FRIEND_PACK = `PIXEL — join the one tip (not your own chain)
 
-Phone (everyone):
+Phone pay (everyone):
 1. Open the site → /wallet
 2. Add to Home Screen (Safari Share → Add to Home Screen)
 3. Create wallet → Unlock → Fund tip (faucet) → Bridge USDC / Send PIX
 4. Tip must show genesis starting with: ${CROWNED_GENESIS_PREFIX}
    Public tip: ${TIP}
+
+Phone check:
+  Open ${SITE}/hold
+  Press: Open → Join the public tip → Check the history
+  Read genesis back: ${CROWNED_GENESIS_PREFIX}
+  The phone is not a full node.
 
 Laptop (hold a verified copy — download, then buttons):
   Open ${SITE}/hold → Download Hold Pixel
@@ -43,7 +49,7 @@ Laptop (hold a verified copy — download, then buttons):
 
 NEVER run: pixel init
 That forges a private notebook, not Pixel.
-Phone = wallet only. Laptop = buttons.`;
+Phone pay = wallet. Phone check = /hold buttons. Laptop = pack.`;
 
 type TipHealth = {
   ok?: boolean;

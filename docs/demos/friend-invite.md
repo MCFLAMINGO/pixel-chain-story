@@ -11,12 +11,18 @@ Full ops: [`PHONE-WALLET.md`](../PHONE-WALLET.md) · [`CANONICAL-TIP.md`](../CAN
 ```
 PIXEL — join the one tip (not your own chain)
 
-Phone (everyone):
+Phone pay (everyone):
 1. Open the site → /wallet
 2. Add to Home Screen (Safari Share → Add to Home Screen)
 3. Create wallet → Unlock → Fund tip (faucet) → Bridge USDC / Send PIX
 4. Tip must show genesis starting with: f1d193f62d54e982
    Public tip: https://pixel-tip-production.up.railway.app
+
+Phone check:
+  Open the site → /hold
+  Press: Open → Join the public tip → Check the history
+  Read genesis back: f1d193f62d54e982
+  The phone is not a full node. A laptop still keeps a folder and seals a node key.
 
 Laptop (hold a verified copy — download, then buttons):
   Open the site → /hold → Download Hold Pixel
@@ -24,7 +30,7 @@ Laptop (hold a verified copy — download, then buttons):
   Press: Open → Join the public tip → Check every pixel → Seal the key → Done
   Read genesis back: f1d193f62d54e982
 
-Phone = wallet only. Laptop = buttons. Never a new Earth.
+Never a new Earth.
 Friend note: docs/demos/friend-hold.md
 ```
 

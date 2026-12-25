@@ -1,10 +1,14 @@
-# Friend hold — download, open, press buttons
+# Friend hold — phone buttons, laptop pack
 
 One genesis. Prefix **`f1d193f62d54e982`**. Never a new Earth.
 
-**Phone:** open the site → [`/wallet`](/wallet). Hold and send there.
+**Phone pay:** open the site → [`/wallet`](/wallet). Hold and send there.
 
-**Laptop:** open [`/hold`](/hold) and download **Hold Pixel**. Open the pack, press the starter, then press **Open**, **Join the public tip**, **Check every pixel**, **Seal the key**, **Done**. You do not install anything first; the starter can fetch what this laptop needs. Read genesis `f1d193f62d54e982` back on a second channel.
+**Phone check:** open [`/hold`](/hold). Press **Open**, **Join the public tip**, **Check the history**. No laptop starter. No `pixel init`. Read genesis `f1d193f62d54e982` back on a second channel.
+
+The phone check confirms the crowned genesis, replays every pixel with the same rules a node applies, and recounts the payments and PIX supply. When a public chain answers, it also reads the anchored tip. The phone is not a full node: it does not serve the tip, listen for peers, seal a node key, or keep a folder after the browser clears storage. Those still need a laptop.
+
+**Laptop:** open [`/hold`](/hold) and download **Hold Pixel**. Open the pack, press the starter, then press **Open**, **Join the public tip**, **Check every pixel**, **Seal the key**, **Done**. You do not install anything first; the starter can fetch what this laptop needs.
 
 Today a holder gets a copy they can check themselves. The history is harder to lose because more than one person holds it. Joining does not pay PIX. Producing pixels is a later invitation.
 

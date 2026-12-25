@@ -2,7 +2,7 @@
 
 This is the document to open first.
 
-Pixel has 90 modules under `src/lib/pixel`. **Twenty-four of them are the protocol.** The
+Pixel has 92 modules under `src/lib/pixel`. **Twenty-four of them are the protocol.** The
 rest are wallets, bridges, UI feeds, operator tooling, and models — some of it good work,
 none of it consensus. Until this file existed there was no way to tell which was which
 without reading the import graph, and the honest consequence is that careful readers
@@ -78,7 +78,7 @@ module may import from this set.
 Wallets (`people-wallet*`, `custody`), bridges and anchoring (`bridge*`, `anchor*`,
 `ula-*`, `eth-usdc-lock`, `lock-*`), Continuity (`continuity-*`, `siso`), optical
 (`optical-capture`, `pay-*`), node infrastructure (`peer-score`, `transport-kem`,
-`rate-limit`, `light-client`, `chain-mirror*`, `tip-mirrors*`), and UI feeds (`spatial-sink`,
+`rate-limit`, `light-client`, `chain-mirror*`, `phone-hold*`, `tip-mirrors*`), and UI feeds (`spatial-sink`,
 `wave-bus`, `firefly`, `tip-mark`, `spatial-index`, `wave-rules`).
 
 Real, useful, and not the ledger. A bug in any of them is a bug in a product surface, not
