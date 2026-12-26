@@ -222,6 +222,13 @@ check(browserPanel.includes("Check the history"), "browser check buttons stay");
 check(!/pixel init/i.test(html + app + holdPage), "phone hold does not offer pixel init");
 check(!/serviceWorker|manifest.webmanifest/i.test(html), "phone hold is not a PWA");
 
+const bundleProc = Bun.spawnSync({
+  cmd: ["bun", "scripts/build-phone-hold-app.ts"],
+  cwd: ROOT,
+  stdout: "pipe",
+  stderr: "pipe",
+});
+check(bundleProc.exitCode === 0, "phone hold bundle script succeeds");
 const bundled = readFileSync(join(ROOT, "phone-hold/www/hold.js"), "utf8");
 check(
   !/\bimport\.meta\b/.test(bundled),

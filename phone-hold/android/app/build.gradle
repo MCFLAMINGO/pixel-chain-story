@@ -28,3 +28,16 @@ android {
 
 dependencies {
 }
+
+def holdWww = file("../../www")
+tasks.register("syncHoldDoor", Copy) {
+    from(holdWww)
+    into("src/main/assets")
+    include("index.html", "hold.js")
+    doFirst {
+        if (!file("../../www/hold.js").exists()) {
+            throw new GradleException("Run bun run phone-hold:bundle before assembling the Android hold.")
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn("syncHoldDoor") }

@@ -32,6 +32,8 @@ bun run phone-hold:bundle
 cd phone-hold/android && ./gradlew assembleDebug
 ```
 
+The bundle is built from source. It is not stored in the repo.
+
 The debug APK is `phone-hold/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## iPhone
