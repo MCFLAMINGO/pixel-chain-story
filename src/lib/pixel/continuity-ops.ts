@@ -7,7 +7,9 @@
  * Pixel holds the map (digest) and till bookkeeping — not ICP compute.
  */
 
+import { nextOrderStatus, type BoothMenuItem, type BoothOrderTicket } from "./booth-order";
 import { sha512Hex, generateLightKeypair, type Hex, type LightKeypair } from "./crypto";
+import { generatePixelKeypair } from "./scheme";
 import {
   acceptIntoLight,
   canServeWithoutOrigin,
@@ -131,6 +133,10 @@ export interface ContinuityStore {
   anchoredOnPixel?: boolean;
   /** Operator-only booth jobs (rsync / DNS) — never merchant-facing */
   deployPlan?: DeployChecklistItem[];
+  /** Items a customer can order at the booth (absent = placeholder menu) */
+  menu?: BoothMenuItem[];
+  /** Paid booth orders, oldest first — written only after the sale settled */
+  orders?: BoothOrderTicket[];
   /** Append-only till ledger (lab journal; may include on-chain tip refs) */
   tillEvents?: TillEvent[];
   /** Merchant receive address for booth settlement (Pixel) */
@@ -264,7 +270,8 @@ export async function illuminateStorefrontOnPixel(params: {
   if (!params.digest || params.digest.length < 32) {
     throw new Error("Need a real content digest before anchoring on Pixel");
   }
-  const sequencer = params.sequencer ?? (await generateLightKeypair());
+  // ML-DSA: the booth signs every sale with this key — a 32-leaf OTS window ends after three.
+  const sequencer = params.sequencer ?? (await generatePixelKeypair("PIX-ML-DSA-65"));
   let state = params.state ?? (await createGenesis(sequencer));
   if (!(await verifyChain(state))) throw new Error("Pixel chain invalid before Continuity anchor");
 
@@ -860,6 +867,25 @@ export function patchStore(
       s.id === storeId ? { ...s, ...patch, updatedAt: Date.now() } : s,
     ),
   };
+}
+
+/** Shop moves a paid ticket forward: paid → ready → collected. */
+export function advanceBoothOrder(
+  state: ContinuityOpsState,
+  storeId: string,
+  orderRef: string,
+): ContinuityOpsState {
+  const store = state.stores.find((s) => s.id === storeId);
+  if (!store) throw new Error("Store not found");
+  const ticket = (store.orders ?? []).find((o) => o.orderRef === orderRef);
+  if (!ticket) throw new Error("Order not found");
+  const next = nextOrderStatus(ticket.status);
+  if (!next) throw new Error("Order already collected");
+  return patchStore(state, storeId, {
+    orders: (store.orders ?? []).map((o) =>
+      o.orderRef === orderRef ? { ...o, status: next } : o,
+    ),
+  });
 }
 
 /** Active till bps for a store given current continuity state. */

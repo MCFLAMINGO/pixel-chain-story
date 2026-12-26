@@ -13,8 +13,15 @@ import {
   boothHonesty,
   ensureContinuitySession,
   findStoreByDomain,
-  settleBoothCheckoutOnPixel,
+  placeBoothOrderOnPixel,
 } from "@/lib/pixel/continuity-settlement";
+import {
+  boothOrderHonesty,
+  defaultBoothMenu,
+  MAX_QTY_PER_LINE,
+  orderStatusLabel,
+  type BoothOrderTicket,
+} from "@/lib/pixel/booth-order";
 import { formatCanvasId, settlementHonesty } from "@/lib/pixel";
 
 /**
@@ -24,10 +31,11 @@ import { formatCanvasId, settlementHonesty } from "@/lib/pixel";
 export const Route = createFileRoute("/continuity_/booth/$domain")({
   head: () => ({
     meta: [
-      { title: "Continuity booth — Pay with Pixel" },
+      { title: "Order and pay — Pixel booth" },
       {
         name: "description",
-        content: "Settle checkout in PIX while Continuity holds the map. Not DNS takeover.",
+        content:
+          "Lab booth: choose from the menu, pay the total in PIX, get a pickup receipt. Not DNS takeover.",
       },
     ],
   }),
@@ -39,10 +47,12 @@ function ContinuityBooth() {
   const domain = decodeURIComponent(domainParam);
   const { state, setState, ready: opsReady } = useContinuityOps();
   const { session, setSession, ready: chainReady } = useContinuityChain();
-  const [amount, setAmount] = useState("100");
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [pickupName, setPickupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [receipt, setReceipt] = useState<{
+    ticket: BoothOrderTicket;
     settlementTxid: string;
     tillTxid?: string;
     tipIndex: number;
@@ -56,6 +66,18 @@ function ContinuityBooth() {
 
   const store = useMemo(() => findStoreByDomain(state, domain), [state, domain]);
   const ready = opsReady && chainReady;
+  const menu = useMemo(() => store?.menu ?? defaultBoothMenu(), [store]);
+  const totalPix = menu.reduce((n, m) => n + m.pricePix * (qty[m.id] ?? 0), 0);
+  const liveTicket = receipt
+    ? (store?.orders ?? []).find((o) => o.orderRef === receipt.ticket.orderRef)
+    : undefined;
+
+  function bump(itemId: string, by: number) {
+    setQty((q) => ({
+      ...q,
+      [itemId]: Math.min(MAX_QTY_PER_LINE, Math.max(0, (q[itemId] ?? 0) + by)),
+    }));
+  }
 
   async function onPay(e: React.FormEvent) {
     e.preventDefault();
@@ -64,9 +86,6 @@ function ContinuityBooth() {
     setBusy(true);
     setReceipt(null);
     try {
-      const amountPix = Math.floor(Number(amount) || 0);
-      if (amountPix <= 0) throw new Error("Enter a positive PIX amount");
-
       const ensured = await ensureContinuitySession({
         ops: state,
         storeId: store.id,
@@ -75,17 +94,20 @@ function ContinuityBooth() {
       let nextOps = ensured.ops;
       let nextSession = ensured.session;
 
-      const settled = await settleBoothCheckoutOnPixel({
+      const settled = await placeBoothOrderOnPixel({
         ops: nextOps,
         session: nextSession,
-        amountPix,
+        lines: menu.map((m) => ({ itemId: m.id, qty: qty[m.id] ?? 0 })),
+        pickupName,
       });
       nextOps = settled.ops;
       nextSession = settled.session;
 
       setState(nextOps);
       await setSession(nextSession);
+      setQty({});
       setReceipt({
+        ticket: settled.ticket,
         settlementTxid: settled.settlementTxid,
         tillTxid: settled.tillTxid,
         tipIndex: settled.tipIndex,
@@ -185,33 +207,124 @@ function ContinuityBooth() {
             Store must be live and anchored on Pixel before Pay with Pixel. Use /shine or the desk.
           </p>
         ) : (
-          <form onSubmit={(e) => void onPay(e)} className="mt-10 space-y-4">
+          <form onSubmit={(e) => void onPay(e)} className="mt-10 space-y-5">
+            <h2 className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
+              1 · Choose
+            </h2>
+            <ul className="space-y-3">
+              {menu.map((m) => {
+                const n = qty[m.id] ?? 0;
+                return (
+                  <li
+                    key={m.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 pb-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-base text-foreground">{m.name}</p>
+                      <p className="text-sm text-muted-foreground">{m.pricePix} PIX</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
+                        aria-label={`Remove one ${m.name}`}
+                        disabled={n === 0 || busy}
+                        onClick={() => bump(m.id, -1)}
+                      >
+                        −
+                      </button>
+                      <span
+                        className="w-6 text-center text-base tabular-nums"
+                        data-testid={`qty-${m.id}`}
+                      >
+                        {n}
+                      </span>
+                      <button
+                        type="button"
+                        className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
+                        aria-label={`Add one ${m.name}`}
+                        disabled={busy}
+                        onClick={() => bump(m.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <h2 className="font-pixel pt-2 text-xs tracking-[0.28em] text-primary uppercase">
+              2 · Pickup
+            </h2>
             <label className="block">
               <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
-                Amount (PIX)
+                Name for pickup
               </span>
               <input
                 className="continuity-input mt-1.5"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                inputMode="numeric"
+                value={pickupName}
+                onChange={(e) => setPickupName(e.target.value)}
+                maxLength={40}
+                autoComplete="given-name"
                 required
               />
             </label>
+
+            <h2 className="font-pixel pt-2 text-xs tracking-[0.28em] text-primary uppercase">
+              3 · Pay
+            </h2>
+            <p className="flex items-baseline justify-between text-base">
+              <span className="text-muted-foreground">Total</span>
+              <span className="font-pixel text-2xl text-foreground" data-testid="order-total">
+                {totalPix} PIX
+              </span>
+            </p>
             {err && <p className="text-sm text-destructive">{err}</p>}
-            <button type="submit" className="continuity-btn w-full text-base" disabled={busy}>
-              {busy ? "Settling…" : "Pay with Pixel"}
+            <button
+              type="submit"
+              className="continuity-btn w-full text-base"
+              disabled={busy || totalPix <= 0}
+            >
+              {busy ? "Paying…" : totalPix > 0 ? `Pay ${totalPix} PIX with Pixel` : "Pay with Pixel"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              Settles real PIX UTXOs in this browser’s Continuity chain. If origin is dark, till fee
-              UTXOs move to the till address.
+              The total comes from the menu prices. {boothOrderHonesty()} If the shop’s own site is
+              dark, a till fee moves to the till address.
+            </p>
+            <p className="text-center text-xs text-muted-foreground">
+              Paying by card or cash instead? Pay the shop as usual — it records that receipt and
+              Pixel holds its fingerprint.
             </p>
           </form>
         )}
 
         {receipt && (
           <div className="mt-10 space-y-2" role="status">
-            <p className="font-pixel text-xl text-primary">Settled on lab Continuity canvas</p>
+            <p className="font-pixel text-xl text-primary">Paid — order {receipt.ticket.orderRef}</p>
+            <p className="text-base text-foreground">
+              Pickup for {receipt.ticket.pickupName} ·{" "}
+              <span data-testid="order-status">
+                {orderStatusLabel(liveTicket?.status ?? receipt.ticket.status)}
+              </span>
+            </p>
+            <ul className="text-sm text-foreground">
+              {receipt.ticket.items.map((i) => (
+                <li key={i.itemId} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">
+                    {i.qty} × {i.name}
+                  </span>
+                  <span className="shrink-0 tabular-nums">{i.linePix} PIX</span>
+                </li>
+              ))}
+              <li className="mt-1 flex justify-between gap-3 border-t border-border/60 pt-1 font-semibold">
+                <span>Paid</span>
+                <span className="tabular-nums">{receipt.ticket.totalPix} PIX</span>
+              </li>
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              The shop sees this order on its desk. Settled on lab Continuity canvas.
+            </p>
             <p className="text-sm text-muted-foreground">{receipt.honesty}</p>
             <p className="font-mono text-xs break-all text-muted-foreground">
               canvas {receipt.canvas} · tip #{receipt.tipIndex} · sale{" "}

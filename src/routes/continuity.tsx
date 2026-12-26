@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useContinuityOps } from "@/hooks/use-continuity-ops";
 import {
   activeTillBps,
+  advanceBoothOrder,
   assignRungs,
   attachStoreDigest,
   continuityThesis,
@@ -31,6 +32,20 @@ import {
   updateRung,
   type ContinuityStore,
 } from "@/lib/pixel/continuity-ops";
+import {
+  externalReceiptHonesty,
+  nextOrderStatus,
+  orderStatusLabel,
+  paidViaLabel,
+  type BoothPaidVia,
+} from "@/lib/pixel/booth-order";
+import {
+  exportContinuitySession,
+  importContinuitySession,
+  loadContinuitySessionBlob,
+  saveContinuitySessionBlob,
+  shineInExternalReceipt,
+} from "@/lib/pixel/continuity-settlement";
 import {
   buildInvitePack,
   continuityDisciplineLine,
@@ -419,6 +434,25 @@ function ContinuityAdmin() {
                         setMsg(err instanceof Error ? err.message : "Digest failed");
                       }
                     }}
+                    onHoldReceipt={async (receipt) => {
+                      // Read the booth session fresh: Go live and the booth both write it.
+                      const blob = loadContinuitySessionBlob();
+                      if (!blob) throw new Error("Go live first — no booth session in this browser");
+                      const session = await importContinuitySession(blob);
+                      const held = await shineInExternalReceipt({ ops: state, session, receipt });
+                      saveContinuitySessionBlob(await exportContinuitySession(held.session));
+                      setState(held.ops);
+                      setMsg(
+                        `Receipt ${held.ticket.orderRef} held on Pixel · tip #${held.ticket.tipIndex}`,
+                      );
+                    }}
+                    onAdvanceOrder={(orderRef) => {
+                      try {
+                        setState(advanceBoothOrder(state, selected.id, orderRef));
+                      } catch (ex) {
+                        setMsg(ex instanceof Error ? ex.message : "Could not update order");
+                      }
+                    }}
                     onOriginDark={() => {
                       try {
                         setState(markStoreOriginDark(state, selected.id));
@@ -541,6 +575,132 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+type OutsideReceiptInput = {
+  summary: string;
+  amount: string;
+  currency: string;
+  paidVia: Exclude<BoothPaidVia, "pix">;
+  pickupName: string;
+  externalRef?: string;
+};
+
+const OUTSIDE_METHODS: Exclude<BoothPaidVia, "pix">[] = ["card", "cash", "order_service", "other"];
+
+function OutsideReceiptForm({ onHold }: { onHold: (r: OutsideReceiptInput) => Promise<void> }) {
+  const [summary, setSummary] = useState("");
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("USD");
+  const [paidVia, setPaidVia] = useState<Exclude<BoothPaidVia, "pix">>("card");
+  const [pickupName, setPickupName] = useState("");
+  const [externalRef, setExternalRef] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    try {
+      await onHold({
+        summary,
+        amount,
+        currency,
+        paidVia,
+        pickupName,
+        ...(externalRef.trim() ? { externalRef } : {}),
+      });
+      setSummary("");
+      setAmount("");
+      setPickupName("");
+      setExternalRef("");
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : "Could not hold receipt");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="mt-4 space-y-3">
+      <h4 className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+        Sale paid another way — hold the receipt
+      </h4>
+      <Field label="What was sold">
+        <input
+          className="continuity-input"
+          value={summary}
+          onChange={(e) => setSummary(e.target.value)}
+          placeholder="1 × Garden salad"
+          required
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Amount">
+          <input
+            className="continuity-input"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            placeholder="14.50"
+            required
+          />
+        </Field>
+        <Field label="Currency">
+          <input
+            className="continuity-input"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+            maxLength={3}
+            required
+          />
+        </Field>
+      </div>
+      <fieldset>
+        <legend className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+          Paid by
+        </legend>
+        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {OUTSIDE_METHODS.map((m) => (
+            <label key={m} className="inline-flex items-center gap-2">
+              <input
+                type="radio"
+                name="paid-via"
+                checked={paidVia === m}
+                onChange={() => setPaidVia(m)}
+              />
+              {paidViaLabel(m)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Customer name">
+          <input
+            className="continuity-input"
+            value={pickupName}
+            onChange={(e) => setPickupName(e.target.value)}
+            maxLength={40}
+            required
+          />
+        </Field>
+        <Field label="Payment reference (optional)">
+          <input
+            className="continuity-input"
+            value={externalRef}
+            onChange={(e) => setExternalRef(e.target.value)}
+            maxLength={80}
+          />
+        </Field>
+      </div>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <button type="submit" className="continuity-btn-ghost" disabled={busy}>
+        {busy ? "Holding…" : "Hold receipt on Pixel"}
+      </button>
+      <p className="text-xs text-muted-foreground">{externalReceiptHonesty()}</p>
+    </form>
+  );
+}
+
 function StorePanel({
   store,
   inviteUrl,
@@ -551,6 +711,8 @@ function StorePanel({
   onLive,
   onToggleDeploy,
   onAttachDigest,
+  onAdvanceOrder,
+  onHoldReceipt,
   onOriginDark,
   onRecordTill,
   onChaosDrill,
@@ -566,6 +728,8 @@ function StorePanel({
   onLive: () => void;
   onToggleDeploy: (itemId: string) => void;
   onAttachDigest: (digest: string) => void;
+  onAdvanceOrder: (orderRef: string) => void;
+  onHoldReceipt: (receipt: OutsideReceiptInput) => Promise<void>;
   onOriginDark: () => void;
   onRecordTill: (amountPix: number) => void;
   onChaosDrill: () => void;
@@ -771,6 +935,55 @@ function StorePanel({
                   {store.tillAddress ? ` · till ${store.tillAddress.slice(0, 16)}…` : ""}
                 </p>
               )}
+            </div>
+          )}
+          {store.step === "live" && (
+            <div className="mt-4 space-y-2">
+              <h4 className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+                Paid orders to make
+              </h4>
+              {(store.orders?.length ?? 0) === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  None yet. A paid booth order lands here (same browser in lab).
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {[...(store.orders ?? [])].reverse().map((o) => {
+                    const next = nextOrderStatus(o.status);
+                    return (
+                      <li
+                        key={o.orderRef}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 pb-2 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-foreground">
+                            {o.orderRef} · {o.pickupName} ·{" "}
+                            {o.receipt
+                              ? `${o.receipt.amount} ${o.receipt.currency} by ${paidViaLabel(o.receipt.paidVia)}`
+                              : `${o.totalPix} PIX`}{" "}
+                            · {orderStatusLabel(o.status)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {o.receipt
+                              ? `${o.receipt.summary} · receipt held at tip #${o.tipIndex}`
+                              : `${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")} · sale ${o.settlementTxid.slice(0, 12)}…`}
+                          </p>
+                        </div>
+                        {next && (
+                          <button
+                            type="button"
+                            className="continuity-btn-ghost shrink-0"
+                            onClick={() => onAdvanceOrder(o.orderRef)}
+                          >
+                            {next === "ready" ? "Mark ready" : "Mark collected"}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <OutsideReceiptForm onHold={onHoldReceipt} />
             </div>
           )}
           {store.continuity.state === "in_the_light" && (

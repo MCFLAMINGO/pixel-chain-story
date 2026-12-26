@@ -62,3 +62,9 @@ bun run test:shine-chain        # digest → real tip
 bun run test:mcflamingo         # kill-origin lab booth drill
 bun run test:continuity-order   # booth sale + on-chain till
 ```
+
+## Booth order → payment → receipt (lab)
+
+- **Pay in PIX:** booth → choose from the menu → pickup name → pay the menu total → receipt. The paid ticket appears on the Continuity desk (paid → ready → collected). The booth menu is a placeholder until the shop supplies its own items and prices.
+- **Paid any other way (card, cash, order service):** the shop records the receipt on the desk; Pixel holds its fingerprint (`RCPT-…` on the store canvas). No PIX moves and no till fee is taken. This shows the receipt has not changed — it does not prove the outside payment happened.
+- Lab bounds: ticket + payment stay in one browser; the customer pays from a lab float, not their own wallet.

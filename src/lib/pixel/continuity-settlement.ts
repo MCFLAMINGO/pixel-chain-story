@@ -16,7 +16,7 @@ import {
   type PixelChainState,
   type SerializedChain,
 } from "./chain";
-import { restoreLightKeypair, type Hex, type LightKeypair, type LightSchemeId } from "./crypto";
+import { restoreLightKeypair, sha512Hex, type Hex, type LightKeypair, type LightSchemeId } from "./crypto";
 import { generatePixelKeypair } from "./scheme";
 import {
   type ContinuityOpsState,
@@ -25,6 +25,17 @@ import {
   tillFeePix,
   tillIsActive,
 } from "./continuity-ops";
+import {
+  canonicalExternalReceipt,
+  cleanExternalReceipt,
+  cleanPickupName,
+  defaultBoothMenu,
+  newOrderRef,
+  quoteBoothOrder,
+  type BoothOrderLine,
+  type BoothOrderTicket,
+  type ExternalReceipt,
+} from "./booth-order";
 import { assertSameCanvas, canvasIdOf, formatCanvasId, type CanvasId } from "./canvas-id";
 import {
   settlementHonesty,
@@ -350,6 +361,160 @@ export async function settleBoothCheckoutOnPixel(params: {
     tipMark,
     tillTipMark,
   };
+}
+
+export interface BoothOrderResult extends BoothCheckoutResult {
+  ticket: BoothOrderTicket;
+}
+
+/**
+ * Customer orders from the booth menu and pays — one act.
+ * The amount is the menu total (never typed in); the ticket is written only after the sale settled.
+ */
+export async function placeBoothOrderOnPixel(params: {
+  ops: ContinuityOpsState;
+  session: ContinuitySession;
+  lines: BoothOrderLine[];
+  pickupName: string;
+  orderRef?: string;
+  attachment?: SettlementPlane;
+}): Promise<BoothOrderResult> {
+  const store = params.ops.stores.find((s) => s.id === params.session.storeId);
+  if (!store) throw new Error("Store not found for Continuity session");
+  const quote = quoteBoothOrder(store.menu ?? defaultBoothMenu(), params.lines);
+  const pickupName = cleanPickupName(params.pickupName);
+  const orderRef = params.orderRef ?? newOrderRef();
+  if ((store.orders ?? []).some((o) => o.orderRef === orderRef)) {
+    throw new Error(`Order ${orderRef} already paid`);
+  }
+
+  const settled = await settleBoothCheckoutOnPixel({
+    ops: params.ops,
+    session: params.session,
+    amountPix: quote.totalPix,
+    orderRef,
+    ...(params.attachment ? { attachment: params.attachment } : {}),
+  });
+
+  const ticket: BoothOrderTicket = {
+    orderRef,
+    at: Date.now(),
+    pickupName,
+    items: quote.items,
+    totalPix: quote.totalPix,
+    status: "paid",
+    settlementTxid: settled.settlementTxid,
+    tipIndex: settled.tipMark.tipIndex,
+  };
+  const after = settled.ops.stores.find((s) => s.id === store.id)!;
+  const ops = patchStore(settled.ops, store.id, {
+    orders: [...(after.orders ?? []), ticket],
+  });
+  return { ...settled, ops, ticket };
+}
+
+export function receiptReference(digest: Hex): string {
+  return `RCPT-${digest.slice(0, 48)}`;
+}
+
+export interface ReceiptShineInResult {
+  session: ContinuitySession;
+  ops: ContinuityOpsState;
+  ticket: BoothOrderTicket;
+  receiptDigest: Hex;
+  tipMark: TipMarkReceipt;
+}
+
+/**
+ * Any payment form shines in: the sale was paid elsewhere (card, cash, order service),
+ * the shop records the receipt, and Pixel holds its fingerprint on the store's canvas.
+ * No PIX moves to the merchant and no till fee is taken — Pixel never saw the money.
+ */
+export async function shineInExternalReceipt(params: {
+  ops: ContinuityOpsState;
+  session: ContinuitySession;
+  receipt: Omit<ExternalReceipt, "orderRef" | "storeDomain" | "at"> & {
+    orderRef?: string;
+    at?: number;
+  };
+  attachment?: SettlementPlane;
+}): Promise<ReceiptShineInResult> {
+  let session = params.session;
+  const store = params.ops.stores.find((s) => s.id === session.storeId);
+  if (!store) throw new Error("Store not found for Continuity session");
+  if (store.step !== "live" || !store.anchoredOnPixel) {
+    throw new Error("Store must be live and anchored on Pixel before it can hold receipts");
+  }
+  if (store.genesisHash) {
+    assertSameCanvas(
+      { networkId: store.networkId ?? session.chain.networkId, genesisHash: store.genesisHash },
+      canvasIdOf(session.chain),
+    );
+  }
+  const receipt = cleanExternalReceipt({
+    ...params.receipt,
+    orderRef: params.receipt.orderRef ?? newOrderRef(),
+    storeDomain: store.domain,
+    at: params.receipt.at ?? Date.now(),
+  });
+  if ((store.orders ?? []).some((o) => o.orderRef === receipt.orderRef)) {
+    throw new Error(`Order ${receipt.orderRef} already recorded`);
+  }
+  const receiptDigest = await sha512Hex(canonicalExternalReceipt(receipt));
+
+  session = { ...session, chain: await ensureSpendable(session.chain, session.sequencer, 1) };
+  const spoken = await proposeTransfer(
+    session.chain,
+    session.sequencer,
+    [{ address: session.sequencer.address, amount: 1 }],
+    {
+      description: `Receipt held · ${store.domain} · paid by ${receipt.paidVia}`,
+      recipientLabel: store.domain,
+      reference: receiptReference(receiptDigest),
+    },
+  );
+  session = { ...session, chain: await sequenceBlock(spoken.state, session.sequencer) };
+  const tip = session.chain.pixels[session.chain.pixels.length - 1]!;
+  const txid = tip.transactions[tip.transactions.length - 1]!.txid;
+  const tipMark = tipMarkFromState(
+    session.chain,
+    "booth-receipt",
+    params.attachment ?? "lab_local",
+    txid,
+  );
+
+  const ticket: BoothOrderTicket = {
+    orderRef: receipt.orderRef,
+    at: receipt.at,
+    pickupName: receipt.pickupName,
+    items: [],
+    totalPix: 0,
+    status: "paid",
+    settlementTxid: txid,
+    tipIndex: tip.index,
+    paidVia: receipt.paidVia,
+    receipt,
+    receiptDigest,
+  };
+  const ops = patchStore(params.ops, store.id, {
+    orders: [...(store.orders ?? []), ticket],
+  });
+  return { session, ops, ticket, receiptDigest, tipMark };
+}
+
+/**
+ * Does this canvas hold exactly this receipt? Recomputes the fingerprint and looks for it.
+ * Returns the tip index holding it, or null — a receipt changed by one character is not held.
+ */
+export async function findReceiptOnPixel(
+  chain: PixelChainState,
+  receipt: ExternalReceipt,
+): Promise<number | null> {
+  const ref = receiptReference(await sha512Hex(canonicalExternalReceipt(receipt)));
+  for (const pixel of chain.pixels) {
+    if (pixel.transactions.some((tx) => tx.metadata?.reference === ref)) return pixel.index;
+  }
+  return null;
 }
 
 export interface ContinuityOrderRequest {

@@ -28,6 +28,7 @@ export type TipMarkKind =
   | "kindling"
   | "booth-sale"
   | "booth-till"
+  | "booth-receipt"
   | "people-pay"
   | "shine-in";
 

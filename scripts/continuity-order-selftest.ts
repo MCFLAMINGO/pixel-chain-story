@@ -3,6 +3,7 @@
  * bun run test:continuity-order
  */
 import {
+  advanceBoothOrder,
   assignRungs,
   attachStoreDigest,
   createStoreOffer,
@@ -17,6 +18,9 @@ import {
 } from "../src/lib/pixel/continuity-ops";
 import {
   handleContinuityOrder,
+  findReceiptOnPixel,
+  placeBoothOrderOnPixel,
+  shineInExternalReceipt,
   settleBoothCheckoutOnPixel,
 } from "../src/lib/pixel/continuity-settlement";
 import { balanceOf, verifyChain as verifyPixelChain } from "../src/lib/pixel/chain";
@@ -113,6 +117,132 @@ async function main() {
   }
   if (tillAccruedPix(settled.ops.stores[0]!) !== 3) throw new Error("accrued 3");
   console.log("▸ second booth till fee 1 · till bal 3 ✓");
+
+  // Menu order — the paid amount is the menu total, and a ticket exists only after payment.
+  ops = settled.ops;
+  session = settled.session;
+  const merchantBefore = balanceOf(session.chain, session.merchant.address);
+  const placed = await placeBoothOrderOnPixel({
+    ops,
+    session,
+    lines: [
+      { itemId: "garden-salad", qty: 2 },
+      { itemId: "iced-tea", qty: 1 },
+    ],
+    pickupName: "  Erik  ",
+    orderRef: "ORD-SALAD",
+  });
+  if (placed.ticket.totalPix !== 27) throw new Error(`total want 27 got ${placed.ticket.totalPix}`);
+  if (placed.amountPix !== 27) throw new Error("paid amount must equal menu total");
+  if (placed.ticket.pickupName !== "Erik") throw new Error("pickup name");
+  if (placed.ticket.status !== "paid") throw new Error("ticket starts paid");
+  if (placed.ticket.settlementTxid !== placed.settlementTxid) throw new Error("ticket ↔ sale tx");
+  const gained = balanceOf(placed.session.chain, placed.session.merchant.address) - merchantBefore;
+  if (gained !== 27 - placed.feePix) throw new Error(`merchant gained ${gained}`);
+  if (placed.ops.stores[0]!.orders?.length !== 1) throw new Error("one ticket on the desk");
+  if (!(await verifyPixelChain(placed.session.chain))) throw new Error("chain invalid after order");
+  console.log("▸ menu order 2 salad + tea = 27 PIX paid · ticket ORD-SALAD ✓");
+
+  // Refused orders pay nothing and leave no ticket.
+  const tipBefore = placed.session.chain.pixels.length;
+  for (const [label, bad] of [
+    ["empty", { lines: [], pickupName: "Erik" }],
+    ["unknown item", { lines: [{ itemId: "lobster", qty: 1 }], pickupName: "Erik" }],
+    ["no name", { lines: [{ itemId: "iced-tea", qty: 1 }], pickupName: "  " }],
+    [
+      "same order twice",
+      { lines: [{ itemId: "iced-tea", qty: 1 }], pickupName: "Erik", orderRef: "ORD-SALAD" },
+    ],
+  ] as const) {
+    let threw = false;
+    try {
+      await placeBoothOrderOnPixel({
+        ops: placed.ops,
+        session: placed.session,
+        ...bad,
+        lines: [...bad.lines],
+      });
+    } catch {
+      threw = true;
+    }
+    if (!threw) throw new Error(`${label} order must be refused`);
+  }
+  if (placed.session.chain.pixels.length !== tipBefore) throw new Error("refused order moved PIX");
+  console.log("▸ empty / unknown / unnamed / repeated orders refused, nothing paid ✓");
+
+  // Shop moves the ticket forward only: paid → ready → collected.
+  let desk = advanceBoothOrder(placed.ops, storeId, "ORD-SALAD");
+  if (desk.stores[0]!.orders![0]!.status !== "ready") throw new Error("ready");
+  desk = advanceBoothOrder(desk, storeId, "ORD-SALAD");
+  if (desk.stores[0]!.orders![0]!.status !== "collected") throw new Error("collected");
+  let stuck = false;
+  try {
+    advanceBoothOrder(desk, storeId, "ORD-SALAD");
+  } catch {
+    stuck = true;
+  }
+  if (!stuck) throw new Error("collected is final");
+  console.log("▸ ticket paid → ready → collected ✓");
+
+  // Any payment form: paid by card elsewhere → Pixel holds the receipt fingerprint, moves no money.
+  const merchantPre = balanceOf(placed.session.chain, placed.session.merchant.address);
+  const tillPre = balanceOf(placed.session.chain, placed.session.till.address);
+  const held = await shineInExternalReceipt({
+    ops: desk,
+    session: placed.session,
+    receipt: {
+      summary: "1 × Chicken Caesar salad",
+      amount: "14.50",
+      currency: "usd",
+      paidVia: "card",
+      externalRef: "CARD-7781",
+      pickupName: "Dana",
+    },
+  });
+  const heldTicket = held.ticket;
+  if (heldTicket.paidVia !== "card" || heldTicket.status !== "paid") throw new Error("card ticket");
+  if (heldTicket.receipt?.currency !== "USD") throw new Error("currency normalised");
+  if (balanceOf(held.session.chain, held.session.merchant.address) !== merchantPre) {
+    throw new Error("outside payment must not move PIX to the merchant");
+  }
+  if (balanceOf(held.session.chain, held.session.till.address) !== tillPre) {
+    throw new Error("outside payment must not take a till fee");
+  }
+  if (held.tipMark.kind !== "booth-receipt") throw new Error("receipt tip mark kind");
+  if (!(await verifyPixelChain(held.session.chain))) throw new Error("chain invalid after receipt");
+  const at = await findReceiptOnPixel(held.session.chain, heldTicket.receipt!);
+  if (at !== heldTicket.tipIndex) throw new Error(`receipt held at ${at}`);
+  const altered = { ...heldTicket.receipt!, amount: "1.50" };
+  if ((await findReceiptOnPixel(held.session.chain, altered)) !== null) {
+    throw new Error("an altered receipt must not be found");
+  }
+  for (const bad of [
+    { amount: "0" },
+    { amount: "abc" },
+    { summary: " " },
+    { paidVia: "pix" as never },
+    { orderRef: heldTicket.orderRef },
+  ]) {
+    let threw = false;
+    try {
+      await shineInExternalReceipt({
+        ops: held.ops,
+        session: held.session,
+        receipt: {
+          summary: "1 × Iced tea",
+          amount: "3.00",
+          currency: "USD",
+          paidVia: "cash",
+          pickupName: "Dana",
+          ...bad,
+        },
+      });
+    } catch {
+      threw = true;
+    }
+    if (!threw) throw new Error(`bad receipt accepted: ${JSON.stringify(bad)}`);
+  }
+  console.log("▸ card receipt held on Pixel · no PIX moved · altered receipt not found ✓");
 
   console.log(
     "\nHonesty: booth settles PIX on a lab Continuity canvas; the merchant site serves the live menu and Toast handles McFlamingo orders; no DNS claim.",
