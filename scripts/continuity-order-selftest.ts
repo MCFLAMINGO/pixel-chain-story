@@ -310,6 +310,16 @@ async function main() {
   if (!junk) throw new Error("junk receipt code accepted");
   console.log("▸ $43.50 sale and ¥23000 sale: one one-PIX mark each · receipt code proves it ✓");
 
+  const { receiptCheckHonesty } = await import("../src/lib/pixel/booth-order");
+  const honesty = receiptCheckHonesty();
+  if (!honesty.includes("recorded sale") || !honesty.includes("card or cash")) {
+    throw new Error("receipt check honesty");
+  }
+  if (!honesty.includes("multi-country") || !honesty.includes("online")) {
+    throw new Error("receipt check limits");
+  }
+  console.log("▸ receipt check copy states what it proves and what it does not ✓");
+
   console.log(
     "\nHonesty: booth settles PIX on a lab Continuity canvas; the merchant site serves the live menu and Toast handles McFlamingo orders; no DNS claim.",
   );

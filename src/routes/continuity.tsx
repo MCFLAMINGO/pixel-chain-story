@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { ReceiptNodeFields } from "@/components/pixel/ReceiptNodeFields";
 import { useContinuityOps } from "@/hooks/use-continuity-ops";
 import {
   activeTillBps,
@@ -33,12 +34,15 @@ import {
   type ContinuityStore,
 } from "@/lib/pixel/continuity-ops";
 import {
+  encodeReceiptProof,
   externalReceiptHonesty,
   nextOrderStatus,
   orderStatusLabel,
   paidViaLabel,
+  receiptCheckHonesty,
   type BoothPaidVia,
 } from "@/lib/pixel/booth-order";
+import { persistReceiptOnNode } from "@/lib/pixel/continuity-receipt-node";
 import {
   exportContinuitySession,
   importContinuitySession,
@@ -85,6 +89,9 @@ function ContinuityAdmin() {
   const [msg, setMsg] = useState("");
   const [probing, setProbing] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [nodeCfg, setNodeCfg] = useState({ nodeUrl: "", secret: "" });
+  const [heldCode, setHeldCode] = useState("");
+  const [heldNote, setHeldNote] = useState("");
 
   const selected = useMemo(
     () => state.stores.find((s) => s.id === selectedId) ?? state.stores[0] ?? null,
@@ -230,6 +237,14 @@ function ContinuityAdmin() {
           <p className="font-pixel text-xs tracking-[0.2em] text-muted-foreground uppercase">
             {state.operatorName}
           </p>
+        </div>
+
+        <div className="mt-8 max-w-xl space-y-3 rounded-none border border-foreground/10 bg-foreground/[0.03] px-4 py-3">
+          <p className="font-pixel text-[11px] tracking-[0.18em] text-primary uppercase">
+            Keep receipts on one Pixel node
+          </p>
+          <ReceiptNodeFields showSecret onChange={setNodeCfg} />
+          <p className="text-xs leading-relaxed text-muted-foreground">{receiptCheckHonesty()}</p>
         </div>
 
         <div className="mt-8 max-w-xl rounded-none border border-foreground/10 bg-foreground/[0.03] px-4 py-3 text-xs leading-relaxed text-muted-foreground">
@@ -443,9 +458,29 @@ function ContinuityAdmin() {
                       const held = await shineInExternalReceipt({ ops: state, session, receipt });
                       saveContinuitySessionBlob(await exportContinuitySession(held.session));
                       setState(held.ops);
-                      setMsg(
-                        `Receipt ${held.ticket.orderRef} held on Pixel · tip #${held.ticket.tipIndex}`,
-                      );
+                      const code = held.ticket.receipt
+                        ? encodeReceiptProof(held.ticket.receipt)
+                        : "";
+                      setHeldCode(code);
+                      let note = `Receipt ${held.ticket.orderRef} held in this browser · tip #${held.ticket.tipIndex}. Copy it to one Pixel node so another device can check it.`;
+                      if (held.ticket.receipt && nodeCfg.nodeUrl && nodeCfg.secret) {
+                        try {
+                          await persistReceiptOnNode({
+                            nodeUrl: nodeCfg.nodeUrl,
+                            secret: nodeCfg.secret,
+                            receipt: held.ticket.receipt,
+                            session: held.session,
+                          });
+                          note = `Receipt ${held.ticket.orderRef} held on one Pixel node · tip #${held.ticket.tipIndex}. Another device can check the receipt code.`;
+                        } catch (persistErr) {
+                          note =
+                            persistErr instanceof Error
+                              ? persistErr.message
+                              : "Could not copy this receipt to the Pixel node";
+                        }
+                      }
+                      setHeldNote(note);
+                      setMsg(note);
                     }}
                     onAdvanceOrder={(orderRef) => {
                       try {
@@ -530,6 +565,23 @@ function ContinuityAdmin() {
           <p className="font-pixel mt-10 text-sm tracking-wide text-primary" role="status">
             {msg}
           </p>
+        )}
+        {heldCode && (
+          <label className="mt-4 block max-w-xl">
+            <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+              Receipt code — another device can check this on the Pixel node
+            </span>
+            <textarea
+              className="continuity-input mt-1.5 h-24 font-mono text-xs"
+              readOnly
+              data-testid="desk-receipt-code"
+              value={heldCode}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            {heldNote && (
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{heldNote}</p>
+            )}
+          </label>
         )}
 
         <p className="mt-16 max-w-2xl text-xs leading-relaxed text-muted-foreground">

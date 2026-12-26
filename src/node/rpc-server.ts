@@ -71,6 +71,7 @@ const WRITE_PATHS = [
   "/continuity/join",
   "/continuity/order",
   "/continuity/ops",
+  "/continuity/receipt",
 ] as const;
 
 export function isWritePath(pathname: string): boolean {
@@ -152,6 +153,8 @@ export function startRpcServer(node: PixelLedgerNode, port: number, opts: RpcSer
               "POST /continuity/join",
               "POST /continuity/order",
               "PUT|GET /continuity/ops",
+              "POST /continuity/receipt",
+              "GET /continuity/receipt/:code",
             ],
           },
           bridgeLab:

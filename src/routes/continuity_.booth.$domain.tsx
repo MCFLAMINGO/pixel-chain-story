@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { ReceiptNodeFields } from "@/components/pixel/ReceiptNodeFields";
 import { useContinuityOps } from "@/hooks/use-continuity-ops";
 import { useContinuityChain } from "@/hooks/use-continuity-chain";
 import {
@@ -16,6 +17,7 @@ import {
   findStoreByDomain,
   recordBoothSale,
 } from "@/lib/pixel/continuity-settlement";
+import { checkReceiptOnNode, persistReceiptOnNode } from "@/lib/pixel/continuity-receipt-node";
 import {
   boothOrderHonesty,
   decodeReceiptProof,
@@ -25,6 +27,7 @@ import {
   orderStatusLabel,
   paidViaLabel,
   quoteBoothSale,
+  receiptCheckHonesty,
   recordRuleHonesty,
   type BoothOrderTicket,
   type ExternalReceipt,
@@ -66,10 +69,20 @@ function ContinuityBooth() {
     ticket: BoothOrderTicket;
     honesty: string;
     canvas: string;
+    leftBrowser: boolean;
+    persistNote: string;
   } | null>(null);
   const [proofCode, setProofCode] = useState("");
+  const [nodeCfg, setNodeCfg] = useState({ nodeUrl: "", secret: "" });
   const [check, setCheck] = useState<
-    { ok: true; receipt: ExternalReceipt; tipIndex: number } | { ok: false; why: string } | null
+    | {
+        ok: true;
+        receipt: ExternalReceipt;
+        tipIndex: number;
+        source: "node" | "browser";
+      }
+    | { ok: false; why: string }
+    | null
   >(null);
 
   const store = useMemo(() => findStoreByDomain(state, domain), [state, domain]);
@@ -130,10 +143,32 @@ function ContinuityBooth() {
       await setSession(recorded.session);
       setQty({});
       setPayRef("");
+      let leftBrowser = false;
+      let persistNote =
+        "This receipt is still only in this browser. Set the Pixel node URL and Continuity secret so another device can check it.";
+      if (recorded.ticket.receipt && nodeCfg.nodeUrl && nodeCfg.secret) {
+        try {
+          await persistReceiptOnNode({
+            nodeUrl: nodeCfg.nodeUrl,
+            secret: nodeCfg.secret,
+            receipt: recorded.ticket.receipt,
+            session: recorded.session,
+          });
+          leftBrowser = true;
+          persistNote = boothOrderHonesty(true);
+        } catch (persistErr) {
+          persistNote =
+            persistErr instanceof Error
+              ? persistErr.message
+              : "Could not copy this receipt to the Pixel node";
+        }
+      }
       setReceipt({
         ticket: recorded.ticket,
         honesty: settlementHonesty(recorded.tipMark.attachment),
         canvas: formatCanvasId(recorded.tipMark.canvasId),
+        leftBrowser,
+        persistNote,
       });
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Could not record the sale");
@@ -147,19 +182,72 @@ function ContinuityBooth() {
     setCheck(null);
     try {
       const r = decodeReceiptProof(proofCode);
+      if (nodeCfg.nodeUrl) {
+        const held = await checkReceiptOnNode(nodeCfg.nodeUrl, proofCode);
+        setCheck({
+          ok: true,
+          receipt: { ...r, amount: held.amount, currency: held.currency },
+          tipIndex: held.tipIndex,
+          source: "node",
+        });
+        return;
+      }
       const tipIndex = session ? await findReceiptOnPixel(session.chain, r) : null;
       setCheck(
         tipIndex === null
           ? {
               ok: false,
-              why: "No record matches this receipt. It was changed or never recorded here.",
+              why: nodeCfg.nodeUrl
+                ? "No record matches this receipt on that Pixel node."
+                : "No record matches this receipt in this browser. Set the Pixel node URL to check a receipt that left the recording browser.",
             }
-          : { ok: true, receipt: r, tipIndex },
+          : { ok: true, receipt: r, tipIndex, source: "browser" },
       );
     } catch (ex) {
       setCheck({ ok: false, why: ex instanceof Error ? ex.message : "Could not check" });
     }
   }
+
+  const checkForm = (showNodeFields: boolean) => (
+    <form onSubmit={(e) => void onCheck(e)} className="mt-12 space-y-3">
+      <h2 className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
+        Check a receipt
+      </h2>
+      {showNodeFields && <ReceiptNodeFields showSecret={false} onChange={setNodeCfg} />}
+      <label className="block">
+        <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+          Receipt code
+        </span>
+        <textarea
+          className="continuity-input mt-1.5 h-24 font-mono text-xs"
+          value={proofCode}
+          onChange={(e) => setProofCode(e.target.value)}
+          data-testid="check-receipt-code"
+          required
+        />
+      </label>
+      <button type="submit" className="continuity-btn-ghost w-full justify-center text-base">
+        Check receipt
+      </button>
+      {check?.ok && (
+        <div className="space-y-2" role="status" data-testid="check-result">
+          <p className="text-base text-primary">
+            Recorded and unchanged: {check.receipt.amount} {check.receipt.currency} by{" "}
+            {paidViaLabel(check.receipt.paidVia)} at {check.receipt.storeDomain} ·{" "}
+            {check.receipt.summary} · held at tip #{check.tipIndex}
+            {check.source === "node" ? " on one Pixel node" : " in this browser"}.
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{receiptCheckHonesty()}</p>
+        </div>
+      )}
+      {check && !check.ok && (
+        <p className="text-base text-destructive" role="status" data-testid="check-result">
+          {check.why}
+        </p>
+      )}
+      <p className="text-xs leading-relaxed text-muted-foreground">{receiptCheckHonesty()}</p>
+    </form>
+  );
 
   if (!ready) {
     return (
@@ -171,15 +259,20 @@ function ContinuityBooth() {
 
   if (!store) {
     return (
-      <main className="continuity-desk flex min-h-screen flex-col items-center justify-center px-6">
+      <main className="continuity-desk min-h-screen text-foreground">
         <div className="continuity-glow" aria-hidden />
-        <h1 className="font-pixel relative text-3xl font-bold">No Continuity store</h1>
-        <p className="relative mt-3 max-w-md text-center text-sm text-muted-foreground">
-          Shine in {domain} first (same browser). Lab ops live in localStorage.
-        </p>
-        <Link to="/shine" className="continuity-btn relative mt-8">
-          Shine in
-        </Link>
+        <div className="relative mx-auto max-w-lg px-6 pt-16 pb-24">
+          <h1 className="font-pixel text-3xl font-bold">Check a receipt</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            This browser has no Continuity store for {domain}. A receipt that was copied to one
+            Pixel node can still be checked here. Recording a new sale still needs the shop’s booth
+            in the browser that holds that store.
+          </p>
+          {checkForm(true)}
+          <Link to="/shine" className="continuity-btn mt-8 inline-flex">
+            Shine in
+          </Link>
+        </div>
       </main>
     );
   }
@@ -237,6 +330,10 @@ function ContinuityBooth() {
             ? ` · till ACTIVE · accrued ${tillAccruedPix(store)} PIX`
             : " · till idle"}
         </p>
+
+        <div className="mt-8">
+          <ReceiptNodeFields showSecret onChange={setNodeCfg} />
+        </div>
 
         {!canPay ? (
           <p className="mt-8 text-sm text-destructive">
@@ -364,7 +461,7 @@ function ContinuityBooth() {
               {busy ? "Recording…" : sale ? `Record $${sale.amount} sale on Pixel` : "Record sale"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              The total comes from the shop’s menu prices, in dollars. {boothOrderHonesty()}
+              The total comes from the shop’s menu prices, in dollars. {boothOrderHonesty(false)}
             </p>
           </form>
         )}
@@ -390,6 +487,9 @@ function ContinuityBooth() {
               order on its desk.
             </p>
             <p className="text-sm text-muted-foreground">{externalReceiptHonesty()}</p>
+            <p className="text-sm text-muted-foreground" data-testid="receipt-left-browser">
+              {receipt.persistNote}
+            </p>
             <p className="text-sm text-muted-foreground">{receipt.honesty}</p>
             <p className="font-mono text-xs break-all text-muted-foreground">
               canvas {receipt.canvas} · record {receipt.ticket.settlementTxid.slice(0, 20)}…
@@ -409,41 +509,7 @@ function ContinuityBooth() {
           </div>
         )}
 
-        <form onSubmit={(e) => void onCheck(e)} className="mt-12 space-y-3">
-          <h2 className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
-            Check a receipt
-          </h2>
-          <label className="block">
-            <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
-              Receipt code
-            </span>
-            <textarea
-              className="continuity-input mt-1.5 h-24 font-mono text-xs"
-              value={proofCode}
-              onChange={(e) => setProofCode(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" className="continuity-btn-ghost w-full justify-center text-base">
-            Check receipt
-          </button>
-          {check?.ok && (
-            <p className="text-base text-primary" role="status" data-testid="check-result">
-              Recorded and unchanged: {check.receipt.amount} {check.receipt.currency} by{" "}
-              {paidViaLabel(check.receipt.paidVia)} at {check.receipt.storeDomain} ·{" "}
-              {check.receipt.summary} · held at tip #{check.tipIndex}.
-            </p>
-          )}
-          {check && !check.ok && (
-            <p className="text-base text-destructive" role="status" data-testid="check-result">
-              {check.why}
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Lab: this checks the records kept in this browser. Checking from another device or
-            country needs the shop’s records on the shared public picture — not connected yet.
-          </p>
-        </form>
+        {checkForm(false)}
 
         <Link to="/continuity" className="continuity-btn-ghost mt-12 inline-flex">
           Continuity desk

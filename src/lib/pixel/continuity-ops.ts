@@ -882,9 +882,7 @@ export function advanceBoothOrder(
   const next = nextOrderStatus(ticket.status);
   if (!next) throw new Error("Order already collected");
   return patchStore(state, storeId, {
-    orders: (store.orders ?? []).map((o) =>
-      o.orderRef === orderRef ? { ...o, status: next } : o,
-    ),
+    orders: (store.orders ?? []).map((o) => (o.orderRef === orderRef ? { ...o, status: next } : o)),
   });
 }
 
