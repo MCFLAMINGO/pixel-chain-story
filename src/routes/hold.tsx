@@ -16,7 +16,7 @@ export const Route = createFileRoute("/hold")({
       {
         name: "description",
         content:
-          "On a phone, press buttons to join the one public tip and check the history. Wallet for pay. Laptop pack for a node folder. Never a new Earth.",
+          "On a phone, press Open, Join, Check — nothing to download. The laptop pack is for a computer. Wallet for pay. Never a new Earth.",
       },
     ],
   }),
@@ -59,6 +59,21 @@ function HoldPage() {
         </p>
 
         <div
+          className="shine-fade mt-6 border border-primary/50 bg-primary/10 px-4 py-3"
+          style={{ animationDelay: "180ms" }}
+        >
+          <p className="font-pixel text-[11px] tracking-[0.22em] text-primary uppercase">
+            On a phone
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90">
+            Press <span className="font-semibold text-foreground">Open</span>,{" "}
+            <span className="font-semibold text-foreground">Join</span>,{" "}
+            <span className="font-semibold text-foreground">Check</span> below. Nothing to download.
+            The pack further down is for a laptop or desktop.
+          </p>
+        </div>
+
+        <div
           className="shine-fade mt-8 border-l-2 border-primary/70 bg-primary/5 px-4 py-3 font-mono text-sm leading-relaxed"
           style={{ animationDelay: "200ms" }}
         >
@@ -82,15 +97,24 @@ function HoldPage() {
           </p>
         </section>
 
-        <section className="shine-fade mt-12" style={{ animationDelay: "300ms" }}>
-          <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Laptop</p>
+        <section
+          className="shine-fade mt-12 border border-border/60 bg-muted/40 p-5"
+          style={{ animationDelay: "300ms" }}
+        >
+          <p className="font-pixel text-xs tracking-[0.22em] text-muted-foreground uppercase">
+            Laptop or desktop — not a phone
+          </p>
           <h2 className="font-pixel mt-2 text-2xl font-bold">Hold a verified copy</h2>
           <p className="mt-2 text-muted-foreground">
             Today a holder gets a copy they can check themselves. The history is harder to lose
             because more than one person holds it. Joining does not pay PIX, a wage, or a stake
             reward. Producing pixels is a later invitation.
           </p>
-          <a className="continuity-btn mt-5 inline-flex" href="/hold-setup.zip" download>
+          <p className="mt-3 text-sm leading-relaxed text-foreground/90">
+            This pack holds computer files. A phone cannot run it — on a phone, use the buttons
+            above instead.
+          </p>
+          <a className="continuity-btn-ghost mt-5 inline-flex" href="/hold-setup.zip" download>
             Download Hold Pixel
           </a>
           <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-foreground/90">
