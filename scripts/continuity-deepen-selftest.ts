@@ -27,7 +27,17 @@ import {
   publicInviteView,
 } from "../src/lib/pixel/continuity-invite-pack";
 import { handleContinuityHttp } from "../src/node/continuity-http";
-import { saveContinuityOps, saveContinuitySession } from "../src/node/continuity-store";
+import {
+  loadContinuitySession,
+  loadContinuitySessionBlob,
+  saveContinuityOps,
+  saveContinuitySession,
+} from "../src/node/continuity-store";
+import {
+  shineInExternalReceipt,
+  exportContinuitySession,
+} from "../src/lib/pixel/continuity-settlement";
+import { encodeReceiptProof } from "../src/lib/pixel/booth-order";
 
 async function main() {
   console.log("═══ CONTINUITY DEEPEN (PACK + WEBHOOK) ═══\n");
@@ -138,6 +148,105 @@ async function main() {
     if (!orderJson.result.originDark) throw new Error("originDark");
     if (!orderJson.discipline.includes("node_sidecar")) throw new Error("order discipline");
     console.log("▸ POST /continuity/order webhook + on-chain till ✓");
+
+    // Booth/desk receipt leaves the recording process and a second reader can check it.
+    const nodeSession = await loadContinuitySession(dir);
+    if (!nodeSession) throw new Error("node session after webhook");
+    const recorded = await shineInExternalReceipt({
+      ops: nodeOps,
+      session: nodeSession,
+      receipt: {
+        summary: "2 × Curried Cauliflower · 1 × Lemonade",
+        amount: "43.50",
+        currency: "USD",
+        paidVia: "card",
+        pickupName: "Erik",
+        orderRef: "ORD-NODE-RCPT",
+      },
+    });
+    const sessionBlob = await exportContinuitySession(recorded.session);
+    const noSecret = await handleContinuityHttp(
+      new Request("http://127.0.0.1/continuity/receipt", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ receipt: recorded.ticket.receipt, session: sessionBlob }),
+      }),
+      new URL("http://127.0.0.1/continuity/receipt"),
+      ctx,
+    );
+    if (!noSecret || noSecret.status !== 401)
+      throw new Error("receipt persist must require secret");
+
+    const persistRes = await handleContinuityHttp(
+      new Request("http://127.0.0.1/continuity/receipt", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-continuity-secret": secret,
+        },
+        body: JSON.stringify({ receipt: recorded.ticket.receipt, session: sessionBlob }),
+      }),
+      new URL("http://127.0.0.1/continuity/receipt"),
+      ctx,
+    );
+    if (!persistRes || persistRes.status !== 200) {
+      throw new Error(`receipt persist status ${persistRes?.status}`);
+    }
+    const persistJson = (await persistRes.json()) as {
+      ok: boolean;
+      amount: string;
+      currency: string;
+    };
+    if (!persistJson.ok || persistJson.amount !== "43.50" || persistJson.currency !== "USD") {
+      throw new Error("persisted receipt amount/currency");
+    }
+    const stored = await loadContinuitySessionBlob(dir);
+    if (!stored?.sequencer?.seed) throw new Error("node session missing after persist");
+
+    const code = encodeReceiptProof(recorded.ticket.receipt!);
+    const checkRes = await handleContinuityHttp(
+      new Request(`http://127.0.0.1/continuity/receipt/${encodeURIComponent(code)}`),
+      new URL(`http://127.0.0.1/continuity/receipt/${encodeURIComponent(code)}`),
+      ctx,
+    );
+    if (!checkRes || checkRes.status !== 200)
+      throw new Error(`receipt check status ${checkRes?.status}`);
+    const checkJson = (await checkRes.json()) as {
+      ok: boolean;
+      found: boolean;
+      amount: string;
+      currency: string;
+      proves: string;
+      doesNotProve: string;
+      sequencer?: unknown;
+    };
+    if (!checkJson.ok || !checkJson.found) throw new Error("second reader must find the receipt");
+    if (checkJson.amount !== "43.50" || checkJson.currency !== "USD") {
+      throw new Error("check must show amount and currency");
+    }
+    if (checkJson.sequencer) throw new Error("public check must not return session seeds");
+    if (
+      !checkJson.proves.includes("recorded sale") ||
+      !checkJson.doesNotProve.includes("card or cash")
+    ) {
+      throw new Error("check honesty");
+    }
+    if (
+      !checkJson.doesNotProve.includes("multi-country") ||
+      !checkJson.doesNotProve.includes("online")
+    ) {
+      throw new Error("check limits");
+    }
+
+    const altered = encodeReceiptProof({ ...recorded.ticket.receipt!, amount: "4.35" });
+    const alteredRes = await handleContinuityHttp(
+      new Request(`http://127.0.0.1/continuity/receipt/${encodeURIComponent(altered)}`),
+      new URL(`http://127.0.0.1/continuity/receipt/${encodeURIComponent(altered)}`),
+      ctx,
+    );
+    if (!alteredRes || alteredRes.status !== 404)
+      throw new Error("altered receipt must not check out");
+    console.log("▸ receipt left the recorder · second reader sees 43.50 USD unchanged ✓");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

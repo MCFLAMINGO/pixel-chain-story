@@ -212,6 +212,18 @@ export function externalReceiptHonesty(): string {
   return "Pixel holds the fingerprint of this receipt as the shop recorded it, so it cannot be quietly changed later. It does not prove the card or cash payment happened.";
 }
 
+export function receiptCheckProves(): string {
+  return "This check shows a recorded sale in this amount and currency, and that the record is unchanged.";
+}
+
+export function receiptCheckDoesNotProve(): string {
+  return "It does not prove the card or cash payment happened. One Pixel node holding the receipt is not independent multi-country replication. This check does not keep the shop or payments online.";
+}
+
+export function receiptCheckHonesty(): string {
+  return `${receiptCheckProves()} ${receiptCheckDoesNotProve()}`;
+}
+
 /** Paid order the shop makes and hands over. */
 export interface BoothOrderTicket {
   orderRef: string;
@@ -305,6 +317,9 @@ export function nextOrderStatus(status: BoothOrderStatus): BoothOrderStatus | nu
   return null;
 }
 
-export function boothOrderHonesty(): string {
-  return "Lab: the order ticket and its record stay in this browser. No kitchen system or second device hears about it yet.";
+export function boothOrderHonesty(leftBrowser = false): string {
+  if (leftBrowser) {
+    return "This receipt is kept on one Pixel node. Another device can check the receipt code there. Browser localStorage is not the outage store.";
+  }
+  return "This receipt is still only in this browser until it is copied to one Pixel node. Browser localStorage is not the outage store.";
 }

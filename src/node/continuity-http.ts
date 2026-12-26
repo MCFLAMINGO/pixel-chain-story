@@ -15,10 +15,24 @@ import {
   type ContinuityInvitePack,
 } from "../lib/pixel/continuity-invite-pack";
 import {
+  canonicalExternalReceipt,
+  cleanExternalReceipt,
+  decodeReceiptProof,
+  receiptCheckDoesNotProve,
+  receiptCheckProves,
+  type ExternalReceipt,
+} from "../lib/pixel/booth-order";
+import { sha512Hex } from "../lib/pixel/crypto";
+import { assertSameCanvas, canvasIdOf } from "../lib/pixel/canvas-id";
+import {
   createContinuitySession,
+  findReceiptOnPixel,
   handleContinuityOrder,
+  importContinuitySession,
+  receiptReference,
   type ContinuityOrderRequest,
   type ContinuitySession,
+  type ContinuitySessionBlob,
 } from "../lib/pixel/continuity-settlement";
 import {
   loadContinuityOps,
@@ -29,7 +43,7 @@ import {
 
 export interface ContinuityHttpCtx {
   datadir: string;
-  /** Shared secret for PUT ops / POST order. Empty = invite GET + public join only. */
+  /** Shared secret for PUT ops / POST order / POST receipt. Empty = invite GET + public receipt check. */
   webhookSecret: string;
 }
 
@@ -140,6 +154,120 @@ export async function handleContinuityHttp(
         { status: 400 },
       );
     }
+  }
+
+  /**
+   * Persist a booth/desk receipt that was already recorded on the Continuity canvas.
+   * Secret required. The public check below never returns session seeds.
+   */
+  if (req.method === "POST" && url.pathname === "/continuity/receipt") {
+    if (!checkSecret(req, webhookSecret)) return unauthorized();
+    const body = (await req.json()) as {
+      receipt?: ExternalReceipt;
+      session?: ContinuitySessionBlob;
+    };
+    if (!body?.receipt || !body?.session) {
+      return json({ ok: false, error: "receipt + session required" }, { status: 400 });
+    }
+    try {
+      const receipt = cleanExternalReceipt(body.receipt);
+      const incoming = await importContinuitySession(body.session);
+      const existing = await loadContinuitySession(datadir);
+      if (existing) {
+        assertSameCanvas(canvasIdOf(existing.chain), canvasIdOf(incoming.chain));
+        if (incoming.chain.pixels.length < existing.chain.pixels.length) {
+          return json(
+            {
+              ok: false,
+              error: "Incoming Continuity session is behind the copy this node already holds",
+            },
+            { status: 409 },
+          );
+        }
+      }
+      const tipIndex = await findReceiptOnPixel(incoming.chain, receipt);
+      if (tipIndex === null) {
+        return json(
+          { ok: false, error: "This Continuity canvas does not hold that receipt" },
+          { status: 409 },
+        );
+      }
+      await saveContinuitySession(datadir, incoming);
+      const digest = await sha512Hex(canonicalExternalReceipt(receipt));
+      return json({
+        ok: true,
+        amount: receipt.amount,
+        currency: receipt.currency,
+        tipIndex,
+        reference: receiptReference(digest),
+        attachment: "node_sidecar",
+        discipline:
+          "Receipt held on one Pixel node Continuity sidecar — not the public tip, not independent multi-country replication.",
+      });
+    } catch (e) {
+      return json(
+        { ok: false, error: e instanceof Error ? e.message : String(e) },
+        { status: 400 },
+      );
+    }
+  }
+
+  /**
+   * Public receipt check — a second device can read this without the recording
+   * browser’s localStorage and without the Continuity secret.
+   */
+  if (req.method === "GET" && url.pathname.startsWith("/continuity/receipt/")) {
+    const code = decodeURIComponent(url.pathname.slice("/continuity/receipt/".length));
+    let receipt: ExternalReceipt;
+    try {
+      receipt = decodeReceiptProof(code);
+    } catch (e) {
+      return json(
+        {
+          ok: false,
+          found: false,
+          error: e instanceof Error ? e.message : "That is not a receipt code",
+        },
+        { status: 400 },
+      );
+    }
+    const session = await loadContinuitySession(datadir);
+    if (!session) {
+      return json(
+        {
+          ok: false,
+          found: false,
+          error: "This Pixel node does not hold a Continuity receipt store yet",
+        },
+        { status: 404 },
+      );
+    }
+    const tipIndex = await findReceiptOnPixel(session.chain, receipt);
+    if (tipIndex === null) {
+      return json(
+        {
+          ok: false,
+          found: false,
+          error: "No record matches this receipt. It was changed or never stored on this node.",
+        },
+        { status: 404 },
+      );
+    }
+    const digest = await sha512Hex(canonicalExternalReceipt(receipt));
+    return json({
+      ok: true,
+      found: true,
+      amount: receipt.amount,
+      currency: receipt.currency,
+      paidVia: receipt.paidVia,
+      storeDomain: receipt.storeDomain,
+      summary: receipt.summary,
+      tipIndex,
+      reference: receiptReference(digest),
+      attachment: "node_sidecar",
+      proves: receiptCheckProves(),
+      doesNotProve: receiptCheckDoesNotProve(),
+    });
   }
 
   /**
