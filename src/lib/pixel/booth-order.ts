@@ -135,6 +135,79 @@ export function canonicalExternalReceipt(r: ExternalReceipt): string {
   ]);
 }
 
+/** One sale, one record: each record is written with a single one-PIX mark, whatever the amount or currency. */
+export const RECORD_MARK_PIX = 1;
+
+function centsOf(price: string): number {
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(price);
+  if (!m) throw new Error(`Bad price: ${price}`);
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+}
+
+export interface BoothSaleQuote {
+  /** e.g. "2 × Curried Cauliflower · 1 × Lemonade" */
+  summary: string;
+  /** Exact total in the shop's own money, e.g. "43.50" */
+  amount: string;
+  currency: string;
+}
+
+/**
+ * Total a booth order in the shop's own money — exact, never converted to PIX.
+ * A menu item without a dollar price falls back to its whole-number placeholder price.
+ */
+export function quoteBoothSale(menu: BoothMenuItem[], lines: BoothOrderLine[]): BoothSaleQuote {
+  const quote = quoteBoothOrder(menu, lines);
+  let cents = 0;
+  for (const i of quote.items) {
+    const item = menu.find((m) => m.id === i.itemId)!;
+    cents += centsOf(item.priceUsd ?? String(item.pricePix)) * i.qty;
+  }
+  return {
+    summary: quote.items.map((i) => `${i.qty} × ${i.name}`).join(" · "),
+    amount: `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`,
+    currency: "USD",
+  };
+}
+
+/** Receipt → a code the customer can keep and check later. */
+export function encodeReceiptProof(r: ExternalReceipt): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(r));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Code → receipt. Throws if it is not a receipt code. */
+export function decodeReceiptProof(code: string): ExternalReceipt {
+  let raw: unknown;
+  try {
+    const bin = atob(code.trim().replace(/-/g, "+").replace(/_/g, "/"));
+    raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+  } catch {
+    throw new Error("That is not a receipt code");
+  }
+  const r = raw as Partial<ExternalReceipt> | null;
+  if (
+    !r ||
+    typeof r.orderRef !== "string" ||
+    typeof r.storeDomain !== "string" ||
+    typeof r.summary !== "string" ||
+    typeof r.amount !== "string" ||
+    typeof r.currency !== "string" ||
+    typeof r.paidVia !== "string" ||
+    typeof r.pickupName !== "string" ||
+    typeof r.at !== "number"
+  ) {
+    throw new Error("That is not a receipt code");
+  }
+  return r as ExternalReceipt;
+}
+
+export function recordRuleHonesty(): string {
+  return "Pixel does not take the payment. One sale leaves one record, written with a single one-PIX mark whatever the amount or currency.";
+}
+
 export function externalReceiptHonesty(): string {
   return "Pixel holds the fingerprint of this receipt as the shop recorded it, so it cannot be quietly changed later. It does not prove the card or cash payment happened.";
 }
@@ -233,5 +306,5 @@ export function nextOrderStatus(status: BoothOrderStatus): BoothOrderStatus | nu
 }
 
 export function boothOrderHonesty(): string {
-  return "Lab: the order ticket and the PIX payment stay in this browser. No kitchen system or second device hears about it yet.";
+  return "Lab: the order ticket and its record stay in this browser. No kitchen system or second device hears about it yet.";
 }

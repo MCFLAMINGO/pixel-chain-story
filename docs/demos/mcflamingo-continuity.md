@@ -65,6 +65,8 @@ bun run test:continuity-order   # booth sale + on-chain till
 
 ## Booth order → payment → receipt (lab)
 
-- **Pay in PIX:** booth → choose from the menu → pickup name → pay the menu total → receipt. The paid ticket appears on the Continuity desk (paid → ready → collected). McFlamingo is the beta shop: the booth sells from its published menu (no alcohol or build-your-own yet) at a beta rate of 1 PIX per $1, rounded — not a market price.
-- **Paid any other way (card, cash, order service):** the shop records the receipt on the desk; Pixel holds its fingerprint (`RCPT-…` on the store canvas). No PIX moves and no till fee is taken. This shows the receipt has not changed — it does not prove the outside payment happened.
-- Lab bounds: ticket + payment stay in one browser; the customer pays from a lab float, not their own wallet.
+- **Rule:** one sale = one record = one PIX mark, whatever the amount or currency ($43.50 and ¥23,000 are each one record). PIX is not a menu price and Pixel does not take the payment; shops keep their site and their payment methods.
+- **At the booth:** choose from the menu → pickup name → pay the shop the usual way (card, cash, order service) → record the sale → receipt with a receipt code. The ticket appears on the Continuity desk (paid → ready → collected). McFlamingo is the beta shop: the booth uses its published menu and dollar prices (no alcohol or build-your-own yet).
+- **Check a receipt:** paste the receipt code; the booth recomputes the fingerprint and finds the record (`RCPT-…` on the store canvas) or reports none. A receipt changed by one character is not found. This shows the record exists unchanged — the payment itself is vouched for by whoever recorded it, not by Pixel.
+- **At the desk:** the shop can record a sale the same way for any amount and currency.
+- Lab bounds: records and checks stay in one browser; checking from another device or country needs the records on the shared public tip. The PIX-paid path (`placeBoothOrderOnPixel`) remains in the library and tests but is no longer the booth's flow.

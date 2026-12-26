@@ -20,10 +20,16 @@ import {
   handleContinuityOrder,
   findReceiptOnPixel,
   placeBoothOrderOnPixel,
+  recordBoothSale,
   shineInExternalReceipt,
   settleBoothCheckoutOnPixel,
 } from "../src/lib/pixel/continuity-settlement";
-import { pixFromUsd } from "../src/lib/pixel/booth-order";
+import {
+  decodeReceiptProof,
+  encodeReceiptProof,
+  pixFromUsd,
+  RECORD_MARK_PIX,
+} from "../src/lib/pixel/booth-order";
 import { balanceOf, verifyChain as verifyPixelChain } from "../src/lib/pixel/chain";
 import { canvasIdOf } from "../src/lib/pixel/canvas-id";
 
@@ -248,6 +254,61 @@ async function main() {
     if (!threw) throw new Error(`bad receipt accepted: ${JSON.stringify(bad)}`);
   }
   console.log("▸ card receipt held on Pixel · no PIX moved · altered receipt not found ✓");
+
+  // One sale, one record: the exact amount in its own currency, one one-PIX mark — never a PIX price.
+  const sale = await recordBoothSale({
+    ops: held.ops,
+    session: held.session,
+    lines: [
+      { itemId: "curried-cauliflower", qty: 2 },
+      { itemId: "lemonade", qty: 1 },
+    ],
+    pickupName: "Erik",
+    paidVia: "card",
+    orderRef: "ORD-RECORD",
+  });
+  if (sale.ticket.receipt?.amount !== "43.50" || sale.ticket.receipt.currency !== "USD") {
+    throw new Error(`recorded amount want 43.50 USD got ${sale.ticket.receipt?.amount}`);
+  }
+  if (sale.ticket.totalPix !== 0) throw new Error("a recorded sale has no PIX price");
+  if (balanceOf(sale.session.chain, sale.session.merchant.address) !== merchantPre) {
+    throw new Error("recording a sale must not move PIX to the merchant");
+  }
+  const yen = await shineInExternalReceipt({
+    ops: sale.ops,
+    session: sale.session,
+    receipt: {
+      summary: "1 × dinner",
+      amount: "23000",
+      currency: "JPY",
+      paidVia: "card",
+      pickupName: "Aiko",
+    },
+  });
+  for (const t of [sale.ticket, yen.ticket]) {
+    const tx = yen.session.chain.pixels
+      .flatMap((p) => p.transactions)
+      .find((x) => x.txid === t.settlementTxid);
+    const marked = tx?.outputs.find((o) => o.address === yen.session.sequencer.address);
+    if (marked?.amount !== RECORD_MARK_PIX || RECORD_MARK_PIX !== 1) {
+      throw new Error(`${t.orderRef}: one sale must be one one-PIX mark`);
+    }
+  }
+  const proof = decodeReceiptProof(encodeReceiptProof(sale.ticket.receipt!));
+  if ((await findReceiptOnPixel(yen.session.chain, proof)) !== sale.ticket.tipIndex) {
+    throw new Error("receipt code must prove the recorded sale");
+  }
+  if ((await findReceiptOnPixel(yen.session.chain, { ...proof, amount: "4.35" })) !== null) {
+    throw new Error("a receipt code with a changed amount must not prove anything");
+  }
+  let junk = false;
+  try {
+    decodeReceiptProof("not-a-code");
+  } catch {
+    junk = true;
+  }
+  if (!junk) throw new Error("junk receipt code accepted");
+  console.log("▸ $43.50 sale and ¥23000 sale: one one-PIX mark each · receipt code proves it ✓");
 
   console.log(
     "\nHonesty: booth settles PIX on a lab Continuity canvas; the merchant site serves the live menu and Toast handles McFlamingo orders; no DNS claim.",

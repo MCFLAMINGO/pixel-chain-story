@@ -40,6 +40,8 @@ import {
   cleanPickupName,
   newOrderRef,
   quoteBoothOrder,
+  quoteBoothSale,
+  RECORD_MARK_PIX,
   type BoothOrderLine,
   type BoothOrderTicket,
   type ExternalReceipt,
@@ -477,11 +479,14 @@ export async function shineInExternalReceipt(params: {
   }
   const receiptDigest = await sha512Hex(canonicalExternalReceipt(receipt));
 
-  session = { ...session, chain: await ensureSpendable(session.chain, session.sequencer, 1) };
+  session = {
+    ...session,
+    chain: await ensureSpendable(session.chain, session.sequencer, RECORD_MARK_PIX),
+  };
   const spoken = await proposeTransfer(
     session.chain,
     session.sequencer,
-    [{ address: session.sequencer.address, amount: 1 }],
+    [{ address: session.sequencer.address, amount: RECORD_MARK_PIX }],
     {
       description: `Receipt held · ${store.domain} · paid by ${receipt.paidVia}`,
       recipientLabel: store.domain,
@@ -515,6 +520,37 @@ export async function shineInExternalReceipt(params: {
     orders: [...(store.orders ?? []), ticket],
   });
   return { session, ops, ticket, receiptDigest, tipMark };
+}
+
+/**
+ * Booth sale paid the customer's usual way: total the order in the shop's own money
+ * and leave one record of it on Pixel. One sale, one one-PIX mark — never a PIX price.
+ */
+export async function recordBoothSale(params: {
+  ops: ContinuityOpsState;
+  session: ContinuitySession;
+  lines: BoothOrderLine[];
+  pickupName: string;
+  paidVia: ExternalReceipt["paidVia"];
+  externalRef?: string;
+  orderRef?: string;
+  attachment?: SettlementPlane;
+}): Promise<ReceiptShineInResult> {
+  const store = params.ops.stores.find((s) => s.id === params.session.storeId);
+  if (!store) throw new Error("Store not found for Continuity session");
+  const sale = quoteBoothSale(boothMenuFor(store), params.lines);
+  return shineInExternalReceipt({
+    ops: params.ops,
+    session: params.session,
+    receipt: {
+      ...sale,
+      paidVia: params.paidVia,
+      pickupName: params.pickupName,
+      ...(params.externalRef ? { externalRef: params.externalRef } : {}),
+      ...(params.orderRef ? { orderRef: params.orderRef } : {}),
+    },
+    ...(params.attachment ? { attachment: params.attachment } : {}),
+  });
 }
 
 /**

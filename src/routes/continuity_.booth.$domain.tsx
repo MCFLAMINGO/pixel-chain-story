@@ -10,20 +10,28 @@ import {
   tillIsActive,
 } from "@/lib/pixel/continuity-ops";
 import {
-  boothHonesty,
   boothMenuFor,
   ensureContinuitySession,
+  findReceiptOnPixel,
   findStoreByDomain,
-  placeBoothOrderOnPixel,
+  recordBoothSale,
 } from "@/lib/pixel/continuity-settlement";
 import {
   boothOrderHonesty,
-  boothRateHonesty,
+  decodeReceiptProof,
+  encodeReceiptProof,
+  externalReceiptHonesty,
   MAX_QTY_PER_LINE,
   orderStatusLabel,
+  paidViaLabel,
+  quoteBoothSale,
+  recordRuleHonesty,
   type BoothOrderTicket,
+  type ExternalReceipt,
 } from "@/lib/pixel/booth-order";
 import { formatCanvasId, settlementHonesty } from "@/lib/pixel";
+
+const PAY_METHODS = ["card", "cash", "order_service", "other"] as const;
 
 /**
  * Flat route so booth UI is not wrapped by Continuity admin desk.
@@ -32,11 +40,11 @@ import { formatCanvasId, settlementHonesty } from "@/lib/pixel";
 export const Route = createFileRoute("/continuity_/booth/$domain")({
   head: () => ({
     meta: [
-      { title: "Order and pay — Pixel booth" },
+      { title: "Order and prove the sale — Pixel booth" },
       {
         name: "description",
         content:
-          "Lab booth: choose from the menu, pay the total in PIX, get a pickup receipt. Not DNS takeover.",
+          "Lab booth: choose from the menu, pay the shop your usual way, and Pixel keeps one record of the sale that can be checked later.",
       },
     ],
   }),
@@ -52,18 +60,17 @@ function ContinuityBooth() {
   const [pickupName, setPickupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [paidVia, setPaidVia] = useState<ExternalReceipt["paidVia"]>("card");
+  const [payRef, setPayRef] = useState("");
   const [receipt, setReceipt] = useState<{
     ticket: BoothOrderTicket;
-    settlementTxid: string;
-    tillTxid?: string;
-    tipIndex: number;
-    feePix: number;
-    merchantBalance: number;
-    tillBalance: number;
-    originDark: boolean;
     honesty: string;
     canvas: string;
   } | null>(null);
+  const [proofCode, setProofCode] = useState("");
+  const [check, setCheck] = useState<
+    { ok: true; receipt: ExternalReceipt; tipIndex: number } | { ok: false; why: string } | null
+  >(null);
 
   const store = useMemo(() => findStoreByDomain(state, domain), [state, domain]);
   const ready = opsReady && chainReady;
@@ -78,7 +85,16 @@ function ContinuityBooth() {
     }
     return out;
   }, [menu]);
-  const totalPix = menu.reduce((n, m) => n + m.pricePix * (qty[m.id] ?? 0), 0);
+  const sale = useMemo(() => {
+    try {
+      return quoteBoothSale(
+        menu,
+        menu.map((m) => ({ itemId: m.id, qty: qty[m.id] ?? 0 })),
+      );
+    } catch {
+      return null;
+    }
+  }, [menu, qty]);
   const liveTicket = receipt
     ? (store?.orders ?? []).find((o) => o.orderRef === receipt.ticket.orderRef)
     : undefined;
@@ -102,37 +118,46 @@ function ContinuityBooth() {
         storeId: store.id,
         existing: session?.storeId === store.id ? session : null,
       });
-      let nextOps = ensured.ops;
-      let nextSession = ensured.session;
-
-      const settled = await placeBoothOrderOnPixel({
-        ops: nextOps,
-        session: nextSession,
+      const recorded = await recordBoothSale({
+        ops: ensured.ops,
+        session: ensured.session,
         lines: menu.map((m) => ({ itemId: m.id, qty: qty[m.id] ?? 0 })),
         pickupName,
+        paidVia,
+        ...(payRef.trim() ? { externalRef: payRef } : {}),
       });
-      nextOps = settled.ops;
-      nextSession = settled.session;
-
-      setState(nextOps);
-      await setSession(nextSession);
+      setState(recorded.ops);
+      await setSession(recorded.session);
       setQty({});
+      setPayRef("");
       setReceipt({
-        ticket: settled.ticket,
-        settlementTxid: settled.settlementTxid,
-        tillTxid: settled.tillTxid,
-        tipIndex: settled.tipIndex,
-        feePix: settled.feePix,
-        merchantBalance: settled.merchantBalance,
-        tillBalance: settled.tillBalance,
-        originDark: settled.originDark,
-        honesty: settlementHonesty(settled.tipMark.attachment),
-        canvas: formatCanvasId(settled.tipMark.canvasId),
+        ticket: recorded.ticket,
+        honesty: settlementHonesty(recorded.tipMark.attachment),
+        canvas: formatCanvasId(recorded.tipMark.canvasId),
       });
     } catch (ex) {
-      setErr(ex instanceof Error ? ex.message : "Payment failed");
+      setErr(ex instanceof Error ? ex.message : "Could not record the sale");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function onCheck(e: React.FormEvent) {
+    e.preventDefault();
+    setCheck(null);
+    try {
+      const r = decodeReceiptProof(proofCode);
+      const tipIndex = session ? await findReceiptOnPixel(session.chain, r) : null;
+      setCheck(
+        tipIndex === null
+          ? {
+              ok: false,
+              why: "No record matches this receipt. It was changed or never recorded here.",
+            }
+          : { ok: true, receipt: r, tipIndex },
+      );
+    } catch (ex) {
+      setCheck({ ok: false, why: ex instanceof Error ? ex.message : "Could not check" });
     }
   }
 
@@ -171,7 +196,7 @@ function ContinuityBooth() {
         <h1 className="font-pixel mt-3 text-4xl font-bold tracking-tight">{store.name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{store.domain}</p>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          {boothHonesty(store.tipMarkAttachment ?? "lab_local")}
+          Pay {store.name} the way you always do. {recordRuleHonesty()}
         </p>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           Map + booth share one lab canvas after Go live. Live menu stays on the merchant site —
@@ -215,7 +240,8 @@ function ContinuityBooth() {
 
         {!canPay ? (
           <p className="mt-8 text-sm text-destructive">
-            Store must be live and anchored on Pixel before Pay with Pixel. Use /shine or the desk.
+            Store must be live and anchored on Pixel before it can record sales. Use /shine or the
+            desk.
           </p>
         ) : (
           <form onSubmit={(e) => void onPay(e)} className="mt-10 space-y-5">
@@ -238,8 +264,7 @@ function ContinuityBooth() {
                         <div className="min-w-0">
                           <p className="text-base text-foreground">{m.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            {m.priceUsd ? `$${m.priceUsd} · ` : ""}
-                            {m.pricePix} PIX
+                            ${m.priceUsd ?? m.pricePix}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
@@ -293,41 +318,61 @@ function ContinuityBooth() {
             </label>
 
             <h2 className="font-pixel pt-2 text-xs tracking-[0.28em] text-primary uppercase">
-              3 · Pay
+              3 · Pay the shop, prove it here
             </h2>
             <p className="flex items-baseline justify-between text-base">
               <span className="text-muted-foreground">Total</span>
               <span className="font-pixel text-2xl text-foreground" data-testid="order-total">
-                {totalPix} PIX
+                ${sale?.amount ?? "0.00"}
               </span>
             </p>
+            <fieldset>
+              <legend className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+                Paid by
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                {PAY_METHODS.map((m) => (
+                  <label key={m} className="flex min-h-11 items-center gap-2 text-base">
+                    <input
+                      type="radio"
+                      name="paid-via"
+                      checked={paidVia === m}
+                      onChange={() => setPaidVia(m)}
+                    />
+                    {paidViaLabel(m)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="block">
+              <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+                Payment reference (optional)
+              </span>
+              <input
+                className="continuity-input mt-1.5"
+                value={payRef}
+                onChange={(e) => setPayRef(e.target.value)}
+                maxLength={80}
+              />
+            </label>
             {err && <p className="text-sm text-destructive">{err}</p>}
             <button
               type="submit"
               className="continuity-btn w-full text-base"
-              disabled={busy || totalPix <= 0}
+              disabled={busy || !sale}
             >
-              {busy
-                ? "Paying…"
-                : totalPix > 0
-                  ? `Pay ${totalPix} PIX with Pixel`
-                  : "Pay with Pixel"}
+              {busy ? "Recording…" : sale ? `Record $${sale.amount} sale on Pixel` : "Record sale"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              The total comes from the menu prices. {boothRateHonesty()} {boothOrderHonesty()} If
-              the shop’s own site is dark, a till fee moves to the till address.
-            </p>
-            <p className="text-center text-xs text-muted-foreground">
-              Paying by card or cash instead? Pay the shop as usual — it records that receipt and
-              Pixel holds its fingerprint.
+              The total comes from the shop’s menu prices, in dollars. {boothOrderHonesty()}
             </p>
           </form>
         )}
 
-        {receipt && (
+        {receipt?.ticket.receipt && (
           <div className="mt-10 space-y-2" role="status">
             <p className="font-pixel text-xl text-primary">
-              Paid — order {receipt.ticket.orderRef}
+              Recorded — order {receipt.ticket.orderRef}
             </p>
             <p className="text-base text-foreground">
               Pickup for {receipt.ticket.pickupName} ·{" "}
@@ -335,43 +380,70 @@ function ContinuityBooth() {
                 {orderStatusLabel(liveTicket?.status ?? receipt.ticket.status)}
               </span>
             </p>
-            <ul className="text-sm text-foreground">
-              {receipt.ticket.items.map((i) => (
-                <li key={i.itemId} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    {i.qty} × {i.name}
-                  </span>
-                  <span className="shrink-0 tabular-nums">{i.linePix} PIX</span>
-                </li>
-              ))}
-              <li className="mt-1 flex justify-between gap-3 border-t border-border/60 pt-1 font-semibold">
-                <span>Paid</span>
-                <span className="tabular-nums">{receipt.ticket.totalPix} PIX</span>
-              </li>
-            </ul>
-            <p className="text-sm text-muted-foreground">
-              The shop sees this order on its desk. Settled on lab Continuity canvas.
+            <p className="text-sm text-foreground">{receipt.ticket.receipt.summary}</p>
+            <p className="text-base font-semibold text-foreground" data-testid="recorded-amount">
+              {receipt.ticket.receipt.amount} {receipt.ticket.receipt.currency} by{" "}
+              {paidViaLabel(receipt.ticket.receipt.paidVia)}
             </p>
+            <p className="text-sm text-muted-foreground">
+              One record, one PIX mark · held at tip #{receipt.ticket.tipIndex}. The shop sees this
+              order on its desk.
+            </p>
+            <p className="text-sm text-muted-foreground">{externalReceiptHonesty()}</p>
             <p className="text-sm text-muted-foreground">{receipt.honesty}</p>
             <p className="font-mono text-xs break-all text-muted-foreground">
-              canvas {receipt.canvas} · tip #{receipt.tipIndex} · sale{" "}
-              {receipt.settlementTxid.slice(0, 20)}…
+              canvas {receipt.canvas} · record {receipt.ticket.settlementTxid.slice(0, 20)}…
             </p>
-            {receipt.tillTxid ? (
-              <p className="text-sm text-muted-foreground">
-                Till fee {receipt.feePix} PIX on-chain · {receipt.tillTxid.slice(0, 20)}…
-                {receipt.originDark ? " (origin dark)" : ""}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No till fee (till idle — mark origin dark on the desk to activate).
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Merchant bal {receipt.merchantBalance} · Till bal {receipt.tillBalance}
-            </p>
+            <label className="block pt-2">
+              <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+                Your receipt code — keep it to prove this sale
+              </span>
+              <textarea
+                className="continuity-input mt-1.5 h-24 font-mono text-xs"
+                readOnly
+                data-testid="receipt-code"
+                value={encodeReceiptProof(receipt.ticket.receipt)}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </label>
           </div>
         )}
+
+        <form onSubmit={(e) => void onCheck(e)} className="mt-12 space-y-3">
+          <h2 className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
+            Check a receipt
+          </h2>
+          <label className="block">
+            <span className="font-pixel text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
+              Receipt code
+            </span>
+            <textarea
+              className="continuity-input mt-1.5 h-24 font-mono text-xs"
+              value={proofCode}
+              onChange={(e) => setProofCode(e.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" className="continuity-btn-ghost w-full justify-center text-base">
+            Check receipt
+          </button>
+          {check?.ok && (
+            <p className="text-base text-primary" role="status" data-testid="check-result">
+              Recorded and unchanged: {check.receipt.amount} {check.receipt.currency} by{" "}
+              {paidViaLabel(check.receipt.paidVia)} at {check.receipt.storeDomain} ·{" "}
+              {check.receipt.summary} · held at tip #{check.tipIndex}.
+            </p>
+          )}
+          {check && !check.ok && (
+            <p className="text-base text-destructive" role="status" data-testid="check-result">
+              {check.why}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Lab: this checks the records kept in this browser. Checking from another device or
+            country needs the shop’s records on the shared public picture — not connected yet.
+          </p>
+        </form>
 
         <Link to="/continuity" className="continuity-btn-ghost mt-12 inline-flex">
           Continuity desk
