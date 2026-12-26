@@ -57,6 +57,7 @@ Regular users need a **phone wallet** and a **felt connection to the main public
 | Door                | What you do                                          | Route / doc                                                      |
 | ------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | **Wallet**          | Hold a Personal Source — pay face, tip balance, pay  | `/wallet` (+ `?rpc=` / [`CANONICAL-TIP.md`](./CANONICAL-TIP.md)) |
+| **Agent door**      | Authorize one act; agent never gets the seed; check the receipt | `/agent` |
 | **Hold a copy**     | Laptop buttons — join, check, seal the one genesis   | `/hold` · [`demos/friend-hold.md`](./demos/friend-hold.md)       |
 | **See the picture** | Live field (public tip via rpc; else lab light)      | `/`                                                              |
 | **Shop**            | Keep your page. If it goes dark, a customer can still pay and get a receipt (lab) | `/shop` → `/continuity/booth/$domain` |
@@ -80,7 +81,7 @@ Ideas to explore. Ship only with PATH evidence. Tangential brains: add yours.
 2. **Booth till** — when origin is dark, Pay with Pixel still settles; till accrues for the merchant.
 3. **Presence spend** — two lit faces meet; no phishing SMS debit.
 4. **Agnostic shine-in** — USDC today, other locks later; Pixel stays the settlement picture.
-5. **Agents shine in** — MCP/tools register as LightArtifacts; no rewrite VM ([`AGENTS-SISO.md`](./AGENTS-SISO.md)).
+5. **Agents shine in** — MCP/tools register as LightArtifacts; no rewrite VM ([`AGENTS-SISO.md`](./AGENTS-SISO.md)). People authorize one act at `/agent`; the agent never receives the seed.
 6. **Energy Truth** — show settlement cost vs datacenter thirst when you illuminate.
 7. **Field / tip custody** — scene continuity (peer field) so the tip isn’t a lonely hash rename.
 8. **Lumen programs** — light vocabulary that moves real UTXOs ([`LUMEN.md`](./LUMEN.md)).

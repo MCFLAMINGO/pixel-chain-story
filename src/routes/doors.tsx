@@ -60,6 +60,12 @@ const PEOPLE_DOORS = [
     cta: "Wallet",
   },
   {
+    title: "Let an agent do one act",
+    line: "You authorize one pay or shine-in. The agent does not get your seed. Check the receipt.",
+    to: "/agent" as const,
+    cta: "Agent door",
+  },
+  {
     title: "Hold a verified copy",
     line: "Laptop buttons — join the one public tip, check every pixel, seal the key. A copy you can check yourself.",
     to: "/hold" as const,
@@ -114,7 +120,7 @@ const SEEDS = [
   "Booth till (lab) — origin-dark settlement on local Continuity UTXOs.",
   "Presence spend — two lights meet; SMS never spends.",
   "Agnostic shine-in — world locks in; Pixel stays the settlement picture.",
-  "Agents shine in — MCP and tools as LightArtifacts; no rewrite VM.",
+  "Agents shine in — MCP and tools as LightArtifacts; no rewrite VM. People authorize one act at /agent; the agent never receives the seed.",
   "Energy Truth — labeled cost of illumination vs datacenter thirst.",
   "Field custody — tip bound to the scene, not a lonely hash.",
   "Lumen — light programs that move real UTXOs.",
