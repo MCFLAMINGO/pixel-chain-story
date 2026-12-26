@@ -23,6 +23,7 @@ import {
   shineInExternalReceipt,
   settleBoothCheckoutOnPixel,
 } from "../src/lib/pixel/continuity-settlement";
+import { pixFromUsd } from "../src/lib/pixel/booth-order";
 import { balanceOf, verifyChain as verifyPixelChain } from "../src/lib/pixel/chain";
 import { canvasIdOf } from "../src/lib/pixel/canvas-id";
 
@@ -126,32 +127,36 @@ async function main() {
     ops,
     session,
     lines: [
-      { itemId: "garden-salad", qty: 2 },
-      { itemId: "iced-tea", qty: 1 },
+      { itemId: "curried-cauliflower", qty: 2 },
+      { itemId: "lemonade", qty: 1 },
     ],
     pickupName: "  Erik  ",
     orderRef: "ORD-SALAD",
   });
-  if (placed.ticket.totalPix !== 27) throw new Error(`total want 27 got ${placed.ticket.totalPix}`);
-  if (placed.amountPix !== 27) throw new Error("paid amount must equal menu total");
+  // $19.25 → 19 PIX each, $5.00 → 5 PIX
+  if (placed.ticket.totalPix !== 43) throw new Error(`total want 43 got ${placed.ticket.totalPix}`);
+  if (pixFromUsd("8.50") !== 9 || pixFromUsd("13.89") !== 14 || pixFromUsd("0.20") !== 1) {
+    throw new Error("beta rate: nearest whole PIX, never below 1");
+  }
+  if (placed.amountPix !== 43) throw new Error("paid amount must equal menu total");
   if (placed.ticket.pickupName !== "Erik") throw new Error("pickup name");
   if (placed.ticket.status !== "paid") throw new Error("ticket starts paid");
   if (placed.ticket.settlementTxid !== placed.settlementTxid) throw new Error("ticket ↔ sale tx");
   const gained = balanceOf(placed.session.chain, placed.session.merchant.address) - merchantBefore;
-  if (gained !== 27 - placed.feePix) throw new Error(`merchant gained ${gained}`);
+  if (gained !== 43 - placed.feePix) throw new Error(`merchant gained ${gained}`);
   if (placed.ops.stores[0]!.orders?.length !== 1) throw new Error("one ticket on the desk");
   if (!(await verifyPixelChain(placed.session.chain))) throw new Error("chain invalid after order");
-  console.log("▸ menu order 2 salad + tea = 27 PIX paid · ticket ORD-SALAD ✓");
+  console.log("▸ menu order 2 Curried Cauliflower + lemonade = 43 PIX paid · ticket ORD-SALAD ✓");
 
   // Refused orders pay nothing and leave no ticket.
   const tipBefore = placed.session.chain.pixels.length;
   for (const [label, bad] of [
     ["empty", { lines: [], pickupName: "Erik" }],
     ["unknown item", { lines: [{ itemId: "lobster", qty: 1 }], pickupName: "Erik" }],
-    ["no name", { lines: [{ itemId: "iced-tea", qty: 1 }], pickupName: "  " }],
+    ["no name", { lines: [{ itemId: "lemonade", qty: 1 }], pickupName: "  " }],
     [
       "same order twice",
-      { lines: [{ itemId: "iced-tea", qty: 1 }], pickupName: "Erik", orderRef: "ORD-SALAD" },
+      { lines: [{ itemId: "lemonade", qty: 1 }], pickupName: "Erik", orderRef: "ORD-SALAD" },
     ],
   ] as const) {
     let threw = false;

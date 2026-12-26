@@ -437,7 +437,8 @@ function ContinuityAdmin() {
                     onHoldReceipt={async (receipt) => {
                       // Read the booth session fresh: Go live and the booth both write it.
                       const blob = loadContinuitySessionBlob();
-                      if (!blob) throw new Error("Go live first — no booth session in this browser");
+                      if (!blob)
+                        throw new Error("Go live first — no booth session in this browser");
                       const session = await importContinuitySession(blob);
                       const held = await shineInExternalReceipt({ ops: state, session, receipt });
                       saveContinuitySessionBlob(await exportContinuitySession(held.session));
@@ -550,8 +551,8 @@ function ContinuityAdmin() {
             </li>
             <li>
               Order webhook: Pixel node <span className="font-mono">POST /continuity/order</span>{" "}
-              with <span className="font-mono">CONTINUITY_WEBHOOK_SECRET</span> — point
-              Toast there when ready.
+              with <span className="font-mono">CONTINUITY_WEBHOOK_SECRET</span> — point Toast there
+              when ready.
             </li>
             <li>
               Cross-phone: invite pack (desk button) or node{" "}

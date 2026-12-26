@@ -11,13 +11,14 @@ import {
 } from "@/lib/pixel/continuity-ops";
 import {
   boothHonesty,
+  boothMenuFor,
   ensureContinuitySession,
   findStoreByDomain,
   placeBoothOrderOnPixel,
 } from "@/lib/pixel/continuity-settlement";
 import {
   boothOrderHonesty,
-  defaultBoothMenu,
+  boothRateHonesty,
   MAX_QTY_PER_LINE,
   orderStatusLabel,
   type BoothOrderTicket,
@@ -66,7 +67,17 @@ function ContinuityBooth() {
 
   const store = useMemo(() => findStoreByDomain(state, domain), [state, domain]);
   const ready = opsReady && chainReady;
-  const menu = useMemo(() => store?.menu ?? defaultBoothMenu(), [store]);
+  const menu = useMemo(() => (store ? boothMenuFor(store) : []), [store]);
+  const sections = useMemo(() => {
+    const out: { title: string; items: typeof menu }[] = [];
+    for (const m of menu) {
+      const title = m.section ?? "";
+      const last = out[out.length - 1];
+      if (last && last.title === title) last.items.push(m);
+      else out.push({ title, items: [m] });
+    }
+    return out;
+  }, [menu]);
   const totalPix = menu.reduce((n, m) => n + m.pricePix * (qty[m.id] ?? 0), 0);
   const liveTicket = receipt
     ? (store?.orders ?? []).find((o) => o.orderRef === receipt.ticket.orderRef)
@@ -155,7 +166,7 @@ function ContinuityBooth() {
       <div className="continuity-glow" aria-hidden />
       <div className="relative mx-auto max-w-lg px-6 pt-16 pb-24">
         <p className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
-          Continuity · booth
+          Continuity · booth · beta
         </p>
         <h1 className="font-pixel mt-3 text-4xl font-bold tracking-tight">{store.name}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{store.domain}</p>
@@ -211,48 +222,58 @@ function ContinuityBooth() {
             <h2 className="font-pixel text-xs tracking-[0.28em] text-primary uppercase">
               1 · Choose
             </h2>
-            <ul className="space-y-3">
-              {menu.map((m) => {
-                const n = qty[m.id] ?? 0;
-                return (
-                  <li
-                    key={m.id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 pb-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-base text-foreground">{m.name}</p>
-                      <p className="text-sm text-muted-foreground">{m.pricePix} PIX</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
-                        aria-label={`Remove one ${m.name}`}
-                        disabled={n === 0 || busy}
-                        onClick={() => bump(m.id, -1)}
+            {sections.map((sec) => (
+              <div key={sec.title} className="space-y-3">
+                {sec.title && (
+                  <h3 className="pt-2 text-sm font-semibold text-foreground">{sec.title}</h3>
+                )}
+                <ul className="space-y-3">
+                  {sec.items.map((m) => {
+                    const n = qty[m.id] ?? 0;
+                    return (
+                      <li
+                        key={m.id}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 pb-3"
                       >
-                        −
-                      </button>
-                      <span
-                        className="w-6 text-center text-base tabular-nums"
-                        data-testid={`qty-${m.id}`}
-                      >
-                        {n}
-                      </span>
-                      <button
-                        type="button"
-                        className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
-                        aria-label={`Add one ${m.name}`}
-                        disabled={busy}
-                        onClick={() => bump(m.id, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                        <div className="min-w-0">
+                          <p className="text-base text-foreground">{m.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {m.priceUsd ? `$${m.priceUsd} · ` : ""}
+                            {m.pricePix} PIX
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
+                            aria-label={`Remove one ${m.name}`}
+                            disabled={n === 0 || busy}
+                            onClick={() => bump(m.id, -1)}
+                          >
+                            −
+                          </button>
+                          <span
+                            className="w-6 text-center text-base tabular-nums"
+                            data-testid={`qty-${m.id}`}
+                          >
+                            {n}
+                          </span>
+                          <button
+                            type="button"
+                            className="continuity-btn-ghost h-11 w-11 justify-center px-0 text-lg"
+                            aria-label={`Add one ${m.name}`}
+                            disabled={busy}
+                            onClick={() => bump(m.id, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
 
             <h2 className="font-pixel pt-2 text-xs tracking-[0.28em] text-primary uppercase">
               2 · Pickup
@@ -286,11 +307,15 @@ function ContinuityBooth() {
               className="continuity-btn w-full text-base"
               disabled={busy || totalPix <= 0}
             >
-              {busy ? "Paying…" : totalPix > 0 ? `Pay ${totalPix} PIX with Pixel` : "Pay with Pixel"}
+              {busy
+                ? "Paying…"
+                : totalPix > 0
+                  ? `Pay ${totalPix} PIX with Pixel`
+                  : "Pay with Pixel"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              The total comes from the menu prices. {boothOrderHonesty()} If the shop’s own site is
-              dark, a till fee moves to the till address.
+              The total comes from the menu prices. {boothRateHonesty()} {boothOrderHonesty()} If
+              the shop’s own site is dark, a till fee moves to the till address.
             </p>
             <p className="text-center text-xs text-muted-foreground">
               Paying by card or cash instead? Pay the shop as usual — it records that receipt and
@@ -301,7 +326,9 @@ function ContinuityBooth() {
 
         {receipt && (
           <div className="mt-10 space-y-2" role="status">
-            <p className="font-pixel text-xl text-primary">Paid — order {receipt.ticket.orderRef}</p>
+            <p className="font-pixel text-xl text-primary">
+              Paid — order {receipt.ticket.orderRef}
+            </p>
             <p className="text-base text-foreground">
               Pickup for {receipt.ticket.pickupName} ·{" "}
               <span data-testid="order-status">

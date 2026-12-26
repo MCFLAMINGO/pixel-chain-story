@@ -13,7 +13,24 @@ export interface BoothMenuItem {
   name: string;
   /** Whole PIX per item */
   pricePix: number;
+  /** The shop's own menu price in dollars, e.g. "19.25" — shown beside the PIX price */
+  priceUsd?: string;
+  /** Menu heading this item sits under */
+  section?: string;
   note?: string;
+}
+
+/**
+ * Lab booth rate: 1 PIX stands for $1, rounded to the nearest whole PIX (never below 1).
+ * Not a market price — PIX has no exchange rate.
+ */
+export function pixFromUsd(usd: string): number {
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(usd)) throw new Error(`Bad dollar price: ${usd}`);
+  return Math.max(1, Math.round(Number(usd)));
+}
+
+export function boothRateHonesty(): string {
+  return "Beta rate: 1 PIX stands for $1, rounded to the nearest whole PIX. Not a market price.";
 }
 
 /** One chosen line: menu item id + how many */

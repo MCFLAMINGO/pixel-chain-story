@@ -16,7 +16,13 @@ import {
   type PixelChainState,
   type SerializedChain,
 } from "./chain";
-import { restoreLightKeypair, sha512Hex, type Hex, type LightKeypair, type LightSchemeId } from "./crypto";
+import {
+  restoreLightKeypair,
+  sha512Hex,
+  type Hex,
+  type LightKeypair,
+  type LightSchemeId,
+} from "./crypto";
 import { generatePixelKeypair } from "./scheme";
 import {
   type ContinuityOpsState,
@@ -25,11 +31,13 @@ import {
   tillFeePix,
   tillIsActive,
 } from "./continuity-ops";
+import { mcflamingoBetaMenu } from "./mcflamingo-menu";
 import {
   canonicalExternalReceipt,
+  defaultBoothMenu,
+  type BoothMenuItem,
   cleanExternalReceipt,
   cleanPickupName,
-  defaultBoothMenu,
   newOrderRef,
   quoteBoothOrder,
   type BoothOrderLine,
@@ -363,6 +371,13 @@ export async function settleBoothCheckoutOnPixel(params: {
   };
 }
 
+/** The menu a store's booth sells from: its own, else McFlamingo's beta menu, else the placeholder. */
+export function boothMenuFor(store: Pick<ContinuityStore, "menu" | "domain">): BoothMenuItem[] {
+  if (store.menu?.length) return store.menu;
+  const d = store.domain.replace(/^www\./, "").toLowerCase();
+  return d === "mcflamingo.com" ? mcflamingoBetaMenu() : defaultBoothMenu();
+}
+
 export interface BoothOrderResult extends BoothCheckoutResult {
   ticket: BoothOrderTicket;
 }
@@ -381,7 +396,7 @@ export async function placeBoothOrderOnPixel(params: {
 }): Promise<BoothOrderResult> {
   const store = params.ops.stores.find((s) => s.id === params.session.storeId);
   if (!store) throw new Error("Store not found for Continuity session");
-  const quote = quoteBoothOrder(store.menu ?? defaultBoothMenu(), params.lines);
+  const quote = quoteBoothOrder(boothMenuFor(store), params.lines);
   const pickupName = cleanPickupName(params.pickupName);
   const orderRef = params.orderRef ?? newOrderRef();
   if ((store.orders ?? []).some((o) => o.orderRef === orderRef)) {
