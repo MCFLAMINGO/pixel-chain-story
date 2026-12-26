@@ -42,6 +42,8 @@ Open an issue titled `SISO: <name>` with digest + mirror URLs.
 
 Human Continuity doors (lab): `/shine` (self-serve) · `/continuity` (operator) · demos in [`demos/shine-in.md`](./demos/shine-in.md).
 
+People who want software to act for them: **`/agent`**. The person authorizes one act on their device. The agent does not receive the seed. A receipt can be checked. Helpers never spend. SMS never spends. Agents do not run the chain. This is not a production L1.
+
 ### 2. Build **for** Pixel (PATH gates)
 
 Earn respect with evidence, not vibes. Ordered gates: [`PATH.md`](./PATH.md).

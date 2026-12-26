@@ -10,7 +10,7 @@ import { transportStatus } from "../src/lib/pixel/transport-kem";
 /**
  * Protocol surface — every module classified, and the boundary enforced.
  *
- * `docs/PROTOCOL-SURFACE.md` says twenty-four of the 92 modules under
+ * `docs/PROTOCOL-SURFACE.md` says twenty-four of the 93 modules under
  * `src/lib/pixel` are the protocol and the rest are not. A document saying that is
  * worth something; a build that fails when it stops being true is worth more.
  *
@@ -71,6 +71,7 @@ function checkProtocolSurface(root: string): void {
   /** Products and plumbing — wallets, bridges, Continuity, optical, UI feeds. */
   const SURFACE = new Set([
     "access",
+    "agent-door",
     "anchor",
     "anchor-evm",
     "anchor-venues",
