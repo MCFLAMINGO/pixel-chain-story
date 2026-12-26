@@ -78,7 +78,7 @@ export async function pictureAddress(): Promise<string> {
 
 /** Is the gift-and-record policy in force? Off unless a network turns it on. */
 export function giftAndRecordEnabled(): boolean {
-  return process.env.PIXEL_GIFT_AND_RECORD === "1";
+  return typeof process !== "undefined" && process.env?.PIXEL_GIFT_AND_RECORD === "1";
 }
 
 /**

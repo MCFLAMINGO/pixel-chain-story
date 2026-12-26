@@ -1,0 +1,43 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "app.pixel.hold"
+    compileSdk 34
+    defaultConfig {
+        applicationId "app.pixel.hold"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0-lab"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            applicationIdSuffix ""
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}
+
+def holdWww = file("../../www")
+tasks.register("syncHoldDoor", Copy) {
+    from(holdWww)
+    into("src/main/assets")
+    include("index.html", "hold.js")
+    doFirst {
+        if (!file("../../www/hold.js").exists()) {
+            throw new GradleException("Run bun run phone-hold:bundle before assembling the Android hold.")
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn("syncHoldDoor") }

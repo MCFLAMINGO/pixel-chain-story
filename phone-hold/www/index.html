@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="no" />
+    <title>Pixel hold</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0d10;
+        --fg: #f3efe6;
+        --muted: #b7b1a6;
+        --line: #d4a24a;
+        --btn: #d4a24a;
+        --btn-fg: #1a1408;
+        --err: #e07070;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      .kicker {
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        color: var(--line);
+      }
+      h1 {
+        font-size: 2.4rem;
+        margin: 0.6rem 0 0.4rem;
+      }
+      p {
+        color: var(--muted);
+      }
+      .genesis {
+        margin: 1.2rem 0;
+        padding: 0.8rem 1rem;
+        border-left: 2px solid var(--line);
+        background: rgba(212, 162, 74, 0.08);
+        font-family: ui-monospace, monospace;
+        color: var(--fg);
+      }
+      ol.steps {
+        display: flex;
+        gap: 0.75rem;
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 1.2rem;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      ol.steps .on,
+      ol.steps .done {
+        color: var(--line);
+      }
+      button {
+        display: block;
+        width: 100%;
+        margin: 0.7rem 0;
+        padding: 0.95rem 1rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: var(--btn);
+        color: var(--btn-fg);
+        font-size: 1.15rem;
+        font-weight: 650;
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      button[hidden],
+      #pass-wrap[hidden],
+      #note[hidden],
+      #error[hidden],
+      #result[hidden] {
+        display: none !important;
+      }
+      input {
+        width: 100%;
+        margin: 0.4rem 0 0.2rem;
+        padding: 0.8rem;
+        border-radius: 0.5rem;
+        border: 1px solid #3a3f48;
+        background: #14181e;
+        color: var(--fg);
+        font-size: 1rem;
+      }
+      #note {
+        color: var(--fg);
+      }
+      #error {
+        color: var(--err);
+      }
+      #result {
+        padding-left: 1.1rem;
+        color: var(--fg);
+      }
+      .fine {
+        font-size: 0.88rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="kicker">Pixel · one Earth</p>
+      <h1>Hold Pixel</h1>
+      <p id="lead">Open. Join. Hold. Check. Same words on every phone.</p>
+      <div class="genesis">
+        network <span id="network">20553</span><br />
+        genesis <span id="genesis">f1d193f62d54e982…</span><br />
+        <span id="pixels">No copy on this phone yet</span>
+      </div>
+      <ol class="steps">
+        <li id="step-open" class="on">Open</li>
+        <li id="step-join">Join</li>
+        <li id="step-hold">Hold</li>
+        <li id="step-check">Check</li>
+      </ol>
+      <p id="keep">Open, join the same Earth, hold the chain, then check it.</p>
+      <button type="button" id="btn-open">Open</button>
+      <button type="button" id="btn-join" hidden>Join</button>
+      <div id="pass-wrap" hidden>
+        <label for="pass">Passphrase to seal the key</label>
+        <input id="pass" type="password" autocomplete="new-password" minlength="6" />
+      </div>
+      <button type="button" id="btn-hold" hidden>Hold</button>
+      <button type="button" id="btn-check" hidden>Check</button>
+      <p id="note" hidden></p>
+      <p id="error" hidden></p>
+      <ul id="result" hidden></ul>
+      <p class="fine" id="honest">
+        Joining pays no PIX. Genesis stays the ceremony hash. Lab hold.
+      </p>
+    </main>
+    <script src="./hold.js"></script>
+  </body>
+</html>
