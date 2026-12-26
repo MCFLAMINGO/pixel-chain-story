@@ -68,7 +68,7 @@ export const FINALITY_MIN_CONFIRMATIONS = 12;
 
 /** Is the anchored-finality rule in force? Off unless a network turns it on. */
 export function finalityEnabled(): boolean {
-  return process.env.PIXEL_ANCHORED_FINALITY === "1";
+  return typeof process !== "undefined" && process.env?.PIXEL_ANCHORED_FINALITY === "1";
 }
 
 /** One venue's view of one height. */

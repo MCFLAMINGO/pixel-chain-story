@@ -55,7 +55,8 @@ Deep agent call: /docs/AGENTS-SISO.md
 - /doors — every entrance illuminated (on / for / into + people + seeds)
 - /agent — person authorizes one act; agent never gets the seed; receipt can be checked
 - /wallet — people wallet (pay face + tip balance; no CLI)
-- /hold — phone wallet + laptop button setup to hold a verified copy
+- /hold — phone browser check + laptop button setup to hold a verified copy
+- phone-hold/ — native phone app: Open, Join, Hold, Check (lab; not a PWA)
 - / — live field (lab light vs public tip)
 - /lab — Kindling / Worldlight
 - /shop — shop front door (keep your page; booth pay if the page is dark; lab)

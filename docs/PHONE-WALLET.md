@@ -3,7 +3,7 @@
 **Product law:** the phone wallet is a **Personal Source / pay face**, not a node.  
 It joins the **one public tip** over RPC. It never runs `pixel init`.
 
-**Phone hold check:** [`/hold`](/hold) — Open, Join the public tip, Check the history. The phone replays the crowned picture. It still does not serve the tip or seal a node key. Pay stays on `/wallet`.
+**Phone hold check:** [`/hold`](/hold) — Open, Join the public tip, Check the history. The browser check replays the crowned picture. The native phone hold app (`phone-hold/`) uses Open, Join, Hold, Check, keeps the chain in app storage, and seals a node key. Neither serves the tip. Pay stays on `/wallet`.
 
 ## Feel
 

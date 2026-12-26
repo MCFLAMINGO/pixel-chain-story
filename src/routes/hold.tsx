@@ -73,6 +73,15 @@ function HoldPage() {
           <PhoneHoldCheck rpc={rpc} />
         </div>
 
+        <section className="shine-fade mt-10" style={{ animationDelay: "280ms" }}>
+          <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Phone app</p>
+          <h2 className="font-pixel mt-2 text-2xl font-bold">Open, Join, Hold, Check</h2>
+          <p className="mt-2 text-muted-foreground">
+            The phone app is this hold. Same words on every phone. A browser tab is the check above,
+            not this hold. Lab only. Joining pays no PIX.
+          </p>
+        </section>
+
         <section className="shine-fade mt-12" style={{ animationDelay: "300ms" }}>
           <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Laptop</p>
           <h2 className="font-pixel mt-2 text-2xl font-bold">Hold a verified copy</h2>

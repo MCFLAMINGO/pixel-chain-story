@@ -16,7 +16,7 @@
 2. Press **Open**, **Join the public tip**, **Check the history**
 3. Read genesis **`f1d193f62d54e982`** back on a second channel
 
-The phone replays the picture. It is not a full node. A laptop still keeps a folder, seals a node key, and can serve the tip.
+The phone browser check replays the picture. It is not a full node. The native phone hold app keeps the chain and seals a node key. A laptop pack still holds a folder and can serve the tip.
 
 Discord paste: [`demos/friend-invite.md`](./demos/friend-invite.md) · bot: [`demos/discord-bot.md`](./demos/discord-bot.md)
 

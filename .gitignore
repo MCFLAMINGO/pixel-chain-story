@@ -41,3 +41,11 @@ contracts/cosmwasm/ula-verifier/target
 *.sw?
 data/
 pixel-data/
+
+# Native phone hold build products
+phone-hold/android/.gradle/
+phone-hold/android/build/
+phone-hold/android/app/build/
+phone-hold/android/local.properties
+phone-hold/ios/build/
+phone-hold/ios/DerivedData/

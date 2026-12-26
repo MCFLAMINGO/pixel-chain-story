@@ -84,6 +84,7 @@ bun run test:all
 | `test:siso`                                                                                                         | Continuity / SISO model                 |
 | `test:continuity-ops` / `test:chaos-drill` / `test:mcflamingo` / `test:continuity-order` / `test:continuity-deepen` | Continuity desk + booth + packs/webhook |
 | `test:wallet` / `test:tip-mark` / `test:shared-tip`                                                                 | People wallet + tip-mark / shared tip   |
+| `test:phone-hold` / `test:native-phone-hold`                                                                        | Browser check + native phone hold       |
 | `test:field` / `test:lattice` / `test:wave`                                                                         | FieldWitness + lattice + lead wave      |
 | `test:mldsa` / `test:vectors` / `test:kem`                                                                          | Crypto                                  |
 | `test:net` / `test:four-node` / `test:fault` / `test:light`                                                         | Network / consensus / light client      |
