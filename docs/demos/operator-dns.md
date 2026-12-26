@@ -25,7 +25,7 @@ If a pitch only says “your menu stays up,” add that sentence.
 3. Or run a Pixel node, `PUT /continuity/ops` with `CONTINUITY_WEBHOOK_SECRET`, then `GET /continuity/invite/:token`
 4. **Check origin health** on `/continuity` — failed probe → mark `origin_dark` (ops flip, not DNS)
 5. Customers **Pay with Pixel** at the Continuity booth
-6. Point Popmenu/Toast at `POST /continuity/order` with header `X-Continuity-Secret` (or `Authorization: Bearer …`) when ready
+6. Point Toast at `POST /continuity/order` with header `X-Continuity-Secret` (or `Authorization: Bearer …`) when ready
 
 ```bash
 export CONTINUITY_WEBHOOK_SECRET=your-lab-secret
@@ -34,13 +34,13 @@ bun run pixel -- node --datadir ./data/a --rpc 8545 --gossip 9001
 curl -s -X POST http://127.0.0.1:8545/continuity/order \
   -H "content-type: application/json" \
   -H "x-continuity-secret: $CONTINUITY_WEBHOOK_SECRET" \
-  -d '{"storeDomain":"www.mcflamingo.com","amountPix":200,"via":"popmenu"}'
+  -d '{"storeDomain":"www.mcflamingo.com","amountPix":200,"via":"webhook"}'
 ```
 
 ## What is still operator homework
 
 - Pointing DNS / CDN failover at Continuity mirrors (your registrar / LB — Continuity checklist only)
-- Configuring Popmenu/Toast dashboard to hit the webhook URL + secret
+- Configuring Toast dashboard to hit the webhook URL + secret
 - Gate J public chaos drill evidence
 
 Do not tell merchants “Pixel hosts your site” or “DNS is flipped.” Tell them: map + till on Pixel; checkout booth / webhook settles PIX; the live menu stays on the merchant site.

@@ -143,7 +143,7 @@ export async function handleContinuityHttp(
   }
 
   /**
-   * Order webhook — Popmenu/Toast can POST here with shared secret.
+   * Order webhook — order services can POST here with shared secret.
    * Settles PIX via handleContinuityOrder when a Continuity session exists.
    */
   if (req.method === "POST" && url.pathname === "/continuity/order") {

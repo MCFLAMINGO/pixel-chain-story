@@ -356,7 +356,7 @@ export interface ContinuityOrderRequest {
   storeDomain: string;
   amountPix: number;
   orderRef?: string;
-  via?: "webhook" | "booth" | "popmenu" | "simulated";
+  via?: "webhook" | "booth" | "simulated";
   note?: string;
 }
 
@@ -376,7 +376,7 @@ export interface ContinuityOrderResult {
   canvas: string;
 }
 
-/** Generic order handler — Popmenu/Toast can POST into this shape later. */
+/** Generic order handler — order services can POST into this shape later. */
 export async function handleContinuityOrder(params: {
   ops: ContinuityOpsState;
   session: ContinuitySession;

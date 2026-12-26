@@ -124,9 +124,6 @@ async function main() {
   if (!mcflamingoContinuityHonesty().includes("Toast")) {
     throw new Error("McFlamingo hosting honesty must name the current Toast hand-off");
   }
-  if (mcflamingoContinuityHonesty().includes("served by Popmenu")) {
-    throw new Error("stale Popmenu hosting claim");
-  }
   if (demo.rungs.slice(0, 2).some((r) => r.provider !== "McFlamingo")) {
     throw new Error("McFlamingo rungs must name the current self-hosted provider");
   }

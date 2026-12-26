@@ -117,7 +117,7 @@ async function main() {
         body: JSON.stringify({
           storeDomain: "mcflamingo.com",
           amountPix: 200,
-          via: "popmenu",
+          via: "webhook",
           orderRef: "TOAST-1",
         }),
       }),

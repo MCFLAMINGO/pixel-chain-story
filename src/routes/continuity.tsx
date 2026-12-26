@@ -517,7 +517,7 @@ function ContinuityAdmin() {
             <li>
               Order webhook: Pixel node <span className="font-mono">POST /continuity/order</span>{" "}
               with <span className="font-mono">CONTINUITY_WEBHOOK_SECRET</span> — point
-              Popmenu/Toast there when ready.
+              Toast there when ready.
             </li>
             <li>
               Cross-phone: invite pack (desk button) or node{" "}
