@@ -1,18 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PhoneHoldCheck } from "@/components/pixel/PhoneHoldCheck";
 import { CROWNED_GENESIS_PREFIX, CROWNED_NETWORK_ID } from "@/lib/pixel/crowned-genesis";
 
 /**
- * Front door: phone wallet for hold and send; laptop buttons for a verified copy.
- * One crowned genesis. Laptop buttons. Phone wallet.
+ * Front door: phone buttons to join and check a verified copy; wallet stays the
+ * pay path; laptop pack still holds a node folder. One crowned genesis.
  */
 export const Route = createFileRoute("/hold")({
+  validateSearch: (s: Record<string, unknown>): { rpc?: string } => ({
+    rpc: typeof s.rpc === "string" ? s.rpc : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "PIXEL — hold a verified copy" },
       {
         name: "description",
         content:
-          "Phone wallet for hold and send. Laptop buttons to hold a verified copy of the one Pixel genesis. Never a new Earth.",
+          "On a phone, press buttons to join the one public tip and check the history. Wallet for pay. Laptop pack for a node folder. Never a new Earth.",
       },
     ],
   }),
@@ -20,6 +24,7 @@ export const Route = createFileRoute("/hold")({
 });
 
 function HoldPage() {
+  const { rpc } = Route.useSearch();
   return (
     <main className="continuity-desk shine-in-page min-h-screen text-foreground">
       <div className="continuity-glow" aria-hidden />
@@ -49,7 +54,7 @@ function HoldPage() {
           className="shine-fade mt-4 text-lg text-muted-foreground"
           style={{ animationDelay: "140ms" }}
         >
-          Open it and press buttons, like a phone or a bike. One public genesis. Your folder stays
+          Open it and press buttons, like a phone or a bike. One public genesis. Your copy stays
           yours.
         </p>
 
@@ -64,16 +69,9 @@ function HoldPage() {
           genesis <span className="text-foreground">{CROWNED_GENESIS_PREFIX}…</span>
         </div>
 
-        <section className="shine-fade mt-10" style={{ animationDelay: "240ms" }}>
-          <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Phone</p>
-          <h2 className="font-pixel mt-2 text-2xl font-bold">Hold and send</h2>
-          <p className="mt-2 text-muted-foreground">
-            The wallet is the people path. Add it to the Home Screen. Hold PIX, send, bridge.
-          </p>
-          <Link to="/wallet" className="continuity-btn mt-5 inline-flex">
-            Open wallet
-          </Link>
-        </section>
+        <div className="shine-fade" style={{ animationDelay: "240ms" }}>
+          <PhoneHoldCheck rpc={rpc} />
+        </div>
 
         <section className="shine-fade mt-12" style={{ animationDelay: "300ms" }}>
           <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Laptop</p>

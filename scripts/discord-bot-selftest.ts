@@ -16,7 +16,8 @@ async function main() {
   console.log("▸ friend pack ✓");
 
   const join = await handlePixelCommand("join");
-  if (!join.content.includes("Phone = wallet only")) throw new Error("join reply");
+  if (!join.content.includes("Phone check")) throw new Error("join reply");
+  if (!join.content.includes("Check the history")) throw new Error("join phone check");
   const wallet = await handlePixelCommand("wallet");
   if (!wallet.content.includes("/wallet")) throw new Error("wallet reply");
   console.log("▸ /pixel join + wallet ✓");

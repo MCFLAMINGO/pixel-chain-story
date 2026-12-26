@@ -363,9 +363,10 @@ function WalletPage() {
             </Link>
             <Link
               to="/hold"
+              search={w.rpc ? { rpc: w.rpc } : {}}
               className="font-pixel text-[10px] tracking-[0.2em] text-white/45 uppercase underline-offset-4 hover:text-emerald-300 hover:underline"
             >
-              Laptop copy
+              Check history
             </Link>
           </div>
         </header>
@@ -410,7 +411,8 @@ function WalletPage() {
             <p className="text-base leading-relaxed text-white/70">{peopleWalletThesis()}</p>
             <p className="text-sm text-white/50">
               Forge once on this phone. Choose a PIN — your key is sealed with it. Pay face only;
-              vault never shown.
+              vault never shown. This wallet is for pay. To check the history on this phone, open
+              Hold Pixel.
             </p>
             <label className="block">
               <span className="font-pixel text-[10px] tracking-[0.18em] text-white/40 uppercase">
@@ -654,6 +656,16 @@ function WalletPage() {
                     <p className="mt-2 text-xs leading-relaxed text-white/65">
                       {mirror.state.height + 1} pixels · {Math.round(mirror.state.bytes / 1024)} KB
                       on this device. If every server went away, the record would still exist here.
+                      This wallet is for pay. To check the history on this phone, open Hold Pixel.
+                    </p>
+                    <p className="mt-2">
+                      <Link
+                        to="/hold"
+                        search={w.rpc ? { rpc: w.rpc } : {}}
+                        className="font-pixel text-[10px] tracking-[0.18em] text-emerald-300/80 uppercase underline-offset-4 hover:underline"
+                      >
+                        Check the history
+                      </Link>
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" className="wallet-chip" onClick={mirror.download}>

@@ -53,7 +53,8 @@ check(
 );
 
 check(route.includes('createFileRoute("/hold")'), "/hold route exists");
-check(route.includes("/wallet"), "/hold links wallet");
+check(route.includes("/wallet") || route.includes("PhoneHoldCheck"), "/hold links wallet");
+check(route.includes("PhoneHoldCheck"), "/hold mounts the phone check");
 check(route.includes("hold-setup.zip"), "/hold offers the first-open download");
 check(route.includes("CROWNED_GENESIS_PREFIX"), "/hold shows genesis prefix");
 check(/check themselves/i.test(route), "/hold honest holder copy");

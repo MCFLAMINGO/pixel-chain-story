@@ -18,7 +18,7 @@ export const CROWNED_NETWORK_ID = 20553;
 export function crownedGenesisThesis(): string {
   return (
     "One crowned Earth — genesis f1d193… / network 20553. " +
-    "Phones open /wallet on the public tip; friends join that tip. " +
+    "Phones open /wallet to pay and /hold to join and check that tip; friends join that tip. " +
     "Never pixel init a private notebook and call it Pixel."
   );
 }
