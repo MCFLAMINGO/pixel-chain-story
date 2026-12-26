@@ -66,10 +66,11 @@ function HoldPage() {
             On a phone
           </p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/90">
-            Press <span className="font-semibold text-foreground">Open</span>,{" "}
+            Stay on this page. Press <span className="font-semibold text-foreground">Open</span>,{" "}
             <span className="font-semibold text-foreground">Join</span>,{" "}
             <span className="font-semibold text-foreground">Check</span> below. Nothing to download.
-            The pack further down is for a laptop or desktop.
+            If you see a ZIP file or “Open in Recipe Keeper,” close that file and open
+            pixelledger.org/hold in Safari instead.
           </p>
         </div>
 
@@ -92,13 +93,13 @@ function HoldPage() {
           <p className="font-pixel text-xs tracking-[0.22em] text-primary uppercase">Phone app</p>
           <h2 className="font-pixel mt-2 text-2xl font-bold">Open, Join, Hold, Check</h2>
           <p className="mt-2 text-muted-foreground">
-            The phone app is this hold. Same words on every phone. A browser tab is the check above,
-            not this hold. Lab only. Joining pays no PIX.
+            Use the buttons on this page in your phone’s browser. No ZIP file or other app is
+            needed. Lab only. Joining pays no PIX.
           </p>
         </section>
 
         <section
-          className="shine-fade mt-12 border border-border/60 bg-muted/40 p-5"
+          className="shine-fade mt-12 hidden border border-border/60 bg-muted/40 p-5 md:block"
           style={{ animationDelay: "300ms" }}
         >
           <p className="font-pixel text-xs tracking-[0.22em] text-muted-foreground uppercase">
@@ -115,7 +116,7 @@ function HoldPage() {
             above instead.
           </p>
           <a className="continuity-btn-ghost mt-5 inline-flex" href="/hold-setup.zip" download>
-            Download Hold Pixel
+            Download computer pack
           </a>
           <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-foreground/90">
             <li>Download Hold Pixel. Open the pack.</li>
