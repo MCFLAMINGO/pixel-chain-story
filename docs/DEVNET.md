@@ -20,7 +20,7 @@ Crowned Earth `20553` stays invitation-only.
 - Sequencer set is **permissioned** (who joins the mesh).
 - Leader election is a **public-input hash lottery** (`pols-lottery|…`) over the electable set **bound into each light proof** — deterministic and checkable, **not** a cryptographic VRF and **not** BFT.
 - OTS leaves are single-use at consensus (`usedOtsLeaves`; `bun run test:ots-reuse`).
-- Fork-choice remains depth-1 (`preferPixel` / `replaceTipIfBetter`) from Gate C.
+- Fork-choice is a bounded-depth block tree (`considerBranch`; `bun run test:fork-choice`). Depth-1 `replaceTipIfBetter` is only the same-height helper.
 - No slashing, no DA sampling, no public explorer yet.
 
 ## Continuity demo (SISO — “store stays up when AWS dies”)

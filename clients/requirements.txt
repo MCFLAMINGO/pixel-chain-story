@@ -1,0 +1,2 @@
+# FIPS-204 ML-DSA-65 verify for the Python second client. Hash-OTS is stdlib.
+dilithium-py==1.5.1
