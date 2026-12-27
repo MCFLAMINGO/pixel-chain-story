@@ -42,6 +42,9 @@ contracts/cosmwasm/ula-verifier/target
 data/
 pixel-data/
 
+# Python second-client venv (dilithium-py)
+clients/.venv/
+
 # Native phone hold build products
 phone-hold/android/.gradle/
 phone-hold/android/build/

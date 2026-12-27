@@ -147,14 +147,18 @@ against `fixtures/crowned-47.json`. Vectors are the contract; this TypeScript re
 ### Reference verify-only client (Python)
 
 ```bash
-python3 clients/verify_crowned.py
+python3 -m venv clients/.venv
+clients/.venv/bin/pip install -r clients/requirements.txt
+clients/.venv/bin/python clients/verify_crowned.py
 bun run test:second-client
 ```
 
 Checks canvas identity, prevHash linkage, merkle roots (SHA-512 over `left|right`),
-emission arithmetic, and UTXO-fold supply. Honest about not verifying ML-DSA/OTS yet —
-full PQ replay remains `bun run verify:crowned` / `people:verify` until another crypto
-stack lands.
+emission arithmetic, UTXO-fold supply, frozen quantum-v1 signatures, and era-aware
+ML-DSA-65 / hash-OTS signatures on the crowned fixture. Lab second client — not a
+production claim. It does not recompute FieldWitness, wave, spatial occupancy, colour,
+or the membership fold; full acceptance replay remains `bun run verify:crowned` /
+`people:verify`.
 
 Please tell us what was ambiguous. A specification that only its author can implement is a
 specification with one implementation, which is where this project is now.

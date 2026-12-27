@@ -34,7 +34,7 @@ Full doctrine + gate definitions: [`PATH.md`](./PATH.md).
 
 - [x] SPEC fork-choice / tip rules under stall (`docs/SPEC.md` §4.1)
 - [x] Sequencer timeout + skip replacement — `bun run test:fault`
-- [x] Bounded reorg / tip-replace policy (depth 1)
+- [x] Bounded tree reorg / fork-choice (`considerBranch`, depth 64; `test:fork-choice`)
 
 ## Gate D — quantum security (critical)
 

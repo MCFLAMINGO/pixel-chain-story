@@ -184,7 +184,7 @@ If the elected sequencer is silent past `POLS_STALL_MS` (default 15s) after pend
 1. `skipCount` advances: elected = rotate `skipCount` steps from the skip=0 choice.
 2. Light-proof message binds `skip=N` (`pols|…|skip=N`).
 3. Peers accept only if stall window elapsed (`pendingSince` or parent tip time + `POLS_STALL_MS`).
-4. **Fork-choice (depth 1):** at equal height prefer lower `skipCount`, then lower hash (`preferPixel` / `replaceTipIfBetter`).
+4. **Fork-choice (block tree, bounded depth):** score a competing branch by height, then fewer total skips, then lower tip hash (`considerBranch` in `fork-choice.ts`). A reorg deeper than `MAX_REORG_DEPTH` (64) is refused rather than applied silently. `replaceTipIfBetter` remains the depth-1 same-height helper; it cannot heal a partition that lasted two pixels. Proven by `bun run test:fork-choice`.
 
 This is **not BFT**. Assumed: loosely synchronized clocks, honest majority of sequencers over time. Max skip per height: `POLS_MAX_SKIP`.
 
@@ -308,7 +308,7 @@ HTTP:
 
 **Does not yet:**
 
-- Global provider mesh / full BFT under partition (Gate C is timeout-skip + depth-1 tip replace, not quorum)
+- Global provider mesh / full BFT under partition (Gate C is timeout-skip + bounded-depth tree fork-choice, not quorum)
 - ML-DSA defaulted for all new wallets / on-chain ULA verify of Dilithium (in-process ML-DSA **does** ship)
 - Two-phone field hardening / device attestation beyond raster+getUserMedia path
 - Kindling anti-phishing complete — `optical-capture` channel ships; remote device attestation still thin

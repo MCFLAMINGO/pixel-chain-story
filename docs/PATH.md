@@ -95,9 +95,9 @@ Each gate has **evidence** (repo artifact) and **claim unlock**. Do not advertis
 
 **Build**
 
-- [x] Explicit fork-choice / tip rules in SPEC (§4.1 — prefer lower skip, depth-1 replace)
+- [x] Explicit fork-choice / tip rules in SPEC (§4.1 — height, then fewer skips, then lower tip hash)
 - [x] Sequencer timeout + skip replacement (`skipCount` in light proof; `bun run test:fault`)
-- [x] Reorg depth policy depth 1 (`replaceTipIfBetter`)
+- [x] Bounded tree reorg (`considerBranch`, `MAX_REORG_DEPTH` 64; `bun run test:fork-choice`). Depth-1 `replaceTipIfBetter` remains the same-height helper.
 
 **Evidence:** SPEC §4.1 + `bun run test:fault`  
 **Claim unlock:** _“Fault-tolerant PoLS (lab).”_ Still not “BFT mainnet.”
@@ -269,9 +269,9 @@ provenance that outlives the venue — see [`RWA-CONTINUITY.md`](./RWA-CONTINUIT
    key sealing, and a coverage harness that fails the build when a consensus field,
    route or message arrives unaccounted for. See [`STATE-2026-08-17.md`](./STATE-2026-08-17.md).
    **Prerequisite for everything below involving a second operator.**
-2. **Second-operator structural work** — fork choice over a block tree (currently depth-1,
-   so two honest nodes partitioned for two pixels cannot converge) and a finality rule
-   anchored to the public venues. Then two operators proven by killing one.
+2. **Second-operator structural work** — lab tree fork-choice is in (`test:fork-choice`);
+   live crowned-Earth second operator and a finality rule anchored to the public venues
+   remain. Lab two-operator succession is `test:two-operator`.
 3. Commission external Gate I review from [`AUDIT.md`](./AUDIT.md) scope; publish report link
 4. Decide the emission question — the ceiling is 10,300,000,000 and flat emission reaches it exactly, but PoLS still has no expensive work to subsidise, so whether a per-pixel reward belongs here at all is open ([`EMISSION.md`](./EMISSION.md))
 5. Public testnet ULA links (Sepolia) + deepen on-chain ML-DSA beyond commit gate when gas path exists

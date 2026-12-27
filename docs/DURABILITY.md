@@ -31,7 +31,7 @@ not Bitcoin-class survival.
 | Shared rules, locally enforced | **Green** | `acceptBlock` / `verifyChain` / `verify:crowned` |
 | Cryptographic self-custody for people | **Green** | `/wallet` PIN seal; no server holds seeds |
 | Open source / no phone-home to GitHub | **Green** | Clone and run; node software does not phone home |
-| Frozen vectors / second-implementation path | **Yellow** | Vectors exist; second client does not |
+| Frozen vectors / second-implementation path | **Yellow** | Vectors exist; Python verify-only client checks identity, linkage, merkle, emission, supply, and era-aware ML-DSA/OTS signatures on the crowned fixture. Not a producing node, not a production claim |
 | Permissionless **verification** | **Yellow** | `verify:crowned` + ceremony pack; discovery uses mirrors but only one live host listed |
 | Many independent full copies | **Yellow** | Backup + `test:tip-failover` prove restore; still need a second human holding a copy |
 | Tip discovery without one magic host | **Yellow** | `tip-mirrors.json` + `join --mirrors` / `--public-tip`; add more live mirrors to leave Yellow |
