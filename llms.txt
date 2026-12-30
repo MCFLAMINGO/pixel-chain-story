@@ -56,6 +56,7 @@ Deep agent call: /docs/AGENTS-SISO.md
 - /agent — person authorizes one act; agent never gets the seed; receipt can be checked
 - /wallet — people wallet (pay face + tip balance; no CLI)
 - /hold — phone browser check + laptop button setup to hold a verified copy
+- /quests — open people-steps as small tasks for a phone or computer; tally on the device, never PIX (lab)
 - phone-hold/ — native phone app: Open, Join, Hold, Check (lab; not a PWA)
 - / — live field (lab light vs public tip)
 - /lab — Kindling / Worldlight

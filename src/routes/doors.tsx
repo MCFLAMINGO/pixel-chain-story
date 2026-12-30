@@ -177,6 +177,12 @@ function DoorsPage() {
             >
               Live field
             </Link>
+            <Link
+              to="/quests"
+              className="font-pixel text-sm tracking-[0.2em] text-primary uppercase underline decoration-primary/40 underline-offset-8"
+            >
+              Help finish Pixel — quests
+            </Link>
           </div>
         </div>
       </section>

@@ -19,6 +19,7 @@ import { Route as HoldRouteImport } from './routes/hold'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as McflamingoRouteImport } from './routes/mcflamingo'
 import { Route as MirrorRouteImport } from './routes/mirror'
+import { Route as QuestsRouteImport } from './routes/quests'
 import { Route as ShineRouteImport } from './routes/shine'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SpatialRouteImport } from './routes/spatial'
@@ -76,6 +77,11 @@ const MirrorRoute = MirrorRouteImport.update({
   path: '/mirror',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuestsRoute = QuestsRouteImport.update({
+  id: '/quests',
+  path: '/quests',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShineRoute = ShineRouteImport.update({
   id: '/shine',
   path: '/shine',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
+  '/quests': typeof QuestsRoute
   '/shine': typeof ShineRoute
   '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
+  '/quests': typeof QuestsRoute
   '/shine': typeof ShineRoute
   '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/lab': typeof LabRoute
   '/mcflamingo': typeof McflamingoRoute
   '/mirror': typeof MirrorRoute
+  '/quests': typeof QuestsRoute
   '/shine': typeof ShineRoute
   '/shop': typeof ShopRoute
   '/spatial': typeof SpatialRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
+    | '/quests'
     | '/shine'
     | '/shop'
     | '/spatial'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
+    | '/quests'
     | '/shine'
     | '/shop'
     | '/spatial'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/mcflamingo'
     | '/mirror'
+    | '/quests'
     | '/shine'
     | '/shop'
     | '/spatial'
@@ -230,6 +242,7 @@ export interface RootRouteChildren {
   LabRoute: typeof LabRoute
   McflamingoRoute: typeof McflamingoRoute
   MirrorRoute: typeof MirrorRoute
+  QuestsRoute: typeof QuestsRoute
   ShineRoute: typeof ShineRoute
   ShopRoute: typeof ShopRoute
   SpatialRoute: typeof SpatialRoute
@@ -310,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MirrorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quests': {
+      id: '/quests'
+      path: '/quests'
+      fullPath: '/quests'
+      preLoaderRoute: typeof QuestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shine': {
       id: '/shine'
       path: '/shine'
@@ -366,6 +386,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabRoute: LabRoute,
   McflamingoRoute: McflamingoRoute,
   MirrorRoute: MirrorRoute,
+  QuestsRoute: QuestsRoute,
   ShineRoute: ShineRoute,
   ShopRoute: ShopRoute,
   SpatialRoute: SpatialRoute,
